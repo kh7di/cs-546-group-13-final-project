@@ -1,0 +1,25 @@
+{
+  "name": "group-13-final-project",
+  "version": "1.0.0",
+  "description": "Group 13 Final Project Module",
+  "type": "module",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "seed": "node ./tasks/seed.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kh7di/cs-546-group-13-final-project.git"
+  },
+  "author": "Khadijatu Dabo, Aarnav Hariramani, Dheeresha Parmar, Kazi Tishan",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "express": "^5.3.0",
+    "express-handlebars": "^9.0.6",
+    "express-session": "^1.19.0",
+    "handlebars": "^4.7.10",
+    "mongodb": "^7.9.1"
+  }
+}
