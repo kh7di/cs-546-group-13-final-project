@@ -1,0 +1,27 @@
+import express from "express";
+import session from "express-session";
+import exphbs from 'express-handlebars';
+import configRoutes from "./routes/index.js";
+
+const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static("public"));
+
+
+app.use(
+  session({
+    name: 'Cookie',
+    secret: "some random string here",
+    resave: false,
+    saveUninitialized: false
+  })
+);
+
+app.engine("handlebars", exphbs.engine({ defaultLayout: "main" }));
+app.set("view engine", "handlebars");
+
+configRoutes(app);
+app.listen(3000, () => {
+  console.log("Reporting live from http://localhost:3000")
+});

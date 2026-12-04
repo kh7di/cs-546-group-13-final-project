@@ -1,0 +1,16 @@
+// import wtv routes files we have here
+// commented out for now
+import authRoutes from "./authRoutes.js";
+
+const configRoutes = (app) => {
+  app.use('/', authRoutes);
+
+  app.use(/(.*)/, (req, res) => {
+    return res.status(404).render('error', {
+      title: 'Error',
+      message: 'Page not found.'
+    });
+  });
+};
+
+export default configRoutes;
