@@ -4,7 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{title}}</title>
-    <link rel="stylesheet" href="/css/calendar.css"> <!-- we might end up having more stylesheets later on but -->
+    <link rel="stylesheet" href="/css/index.css"> <!-- we might end up having more stylesheets later on but -->
+    {{#if style}}
+      <link rel="stylesheet" href="/css/{{style}}">
+    {{/if}}
     <script defer src="/js/formValidation.js"></script>
   </head>
   

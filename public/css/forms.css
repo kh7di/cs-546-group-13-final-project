@@ -1,0 +1,32 @@
+/* signup + login css */
+#signup-page > div, #login-page > div{
+  align-self: center;
+}
+
+form{
+  display: flex;
+  flex-direction: column;
+  row-gap: 0.5em;
+}
+
+label{
+  min-width: 160px; 
+  font-size: 1.15em;
+}
+
+input{
+  flex: 1;
+  width: 100%;
+  padding: 1ch 1ch;
+}
+
+#submitButton{
+  padding: 1em;
+  font-size: 1em;
+}
+
+form .name-div{
+  display: flex;
+  column-gap: 0.5em;
+}
+
