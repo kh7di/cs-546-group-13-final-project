@@ -101,7 +101,7 @@ export const verifyLoginPassword = (password) => {
 
 
 export const verifyFieldsInObject = (obj, fields) => {
-  if(!body || typeof body !== "object" || Array.isArray(body))
+  if(!obj || typeof obj !== "object" || Array.isArray(obj))
     throw "Request body must be a JSON object.";
 
   const missingField = fields.find(field => !Object.hasOwn(obj, field) || obj[field] === undefined);
