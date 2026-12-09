@@ -30,3 +30,13 @@ form .name-div{
   column-gap: 0.5em;
 }
 
+
+.link-to-page{
+  align-self: center;
+}
+
+#errorList{
+  list-style: none;
+  padding-left: 0;
+  color: #ee5252;
+}

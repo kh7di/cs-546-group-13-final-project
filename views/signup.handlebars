@@ -1,38 +1,39 @@
 <main id="signup-page">
   <div>
     <h1>Sign Up</h1>
+    {{#if hasError}} <!-- for route/server-side errors -->
+    <div id="errors-wrapper" class="error">{{error}}</div>
+    {{else}}        <!-- for client-side errors-->
+    <div id="errors-wrapper" class="error" hidden>
+      <ul id="errorList"></ul>
+    </div>
+    {{/if}}
+    <!-- this was how i displayed the client/server errors in lab 10 but i dont like how it looks so ill prob change it -->
 
     <form id="signup-form" name="signup-form" method="POST" action="/signup">
-      <!-- first name, last name -->
-      <!-- username -->
-      <!-- email -->
-      <!-- password, verify password -->
-      <!-- timeZone? or get it in js. would have to be a dropdown in the form. -->
       <div class="name-div">
         <div>
           <label for="firstName">First Name</label>
-          <input id="firstName" name="firstName">
+          <input id="firstName" type="text" name="firstName">
         </div>
         <div>
           <label for="lastName">Last Name</label>
-          <input id="lastName" name="lastName">
+          <input id="lastName" type="text" name="lastName">
         </div>
       </div>
-
+      <!-- forgot to add the email field. that'll be next. -->
       <label for="username">Username</label>
-        <input id="username" name="username">
+        <input id="username" type="text" name="username">
 
       <label for="password">Password</label>
-        <input id="password" name="password">
+        <input id="password" type="password" name="password">
 
       <label for="confirmPassword">Confirm Password</label>
-        <input id="confirmPassword" name="confirmPassword">
+        <input id="confirmPassword" type="password" name="confirmPassword">
 
       <label for="submitButton"></label>
         <input type="submit" id="submitButton" name="submitButton" value="Create Account"> 
-
     </form>
   </div>
-    <p>Or, <a href="/login">log in</a></p>
-
+  <p class="link-to-page">Or, <a href="/login">log in</a></p>
 </main>

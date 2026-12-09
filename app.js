@@ -2,12 +2,13 @@ import express from "express";
 import session from "express-session";
 import exphbs from 'express-handlebars';
 import configRoutes from "./routes/index.js";
+import path from "path";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
-
+app.use("/helpers.js", express.static(path.resolve('helpers.js')));
 
 app.use(
   session({

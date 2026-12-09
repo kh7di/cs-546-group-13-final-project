@@ -1,4 +1,5 @@
 import { Router } from "express";
+import * as helpers from "../helpers.js";
 
 // plan:
 // GET homepage, signup page, login page, sign out page
@@ -31,7 +32,42 @@ authRoutes.route("/signup")
     }
   })
   .post(async (req, res) => {
+    try{
+      helpers.verifyFieldsInObject(req.body, ["firstName", "lastName", "username","password", "confirmPassword"]);
+    } catch(e){
+      console.log(e);
+      return res.status(400).render("error", {
+        title: "Calendar App | Sign Up",
+        error: e,
+        hasError: true
+      });
+    }
 
+    // duplicate usernames checked in data/ files
+    let {firstName, lastName, username, password, confirmPassword} = req.body;
+    try {
+      firstName = helpers.validateFirstName(firstName);
+      lastName = helpers.validateLastName(lastName);
+      username = helpers.validateUsername(username);
+      password = helpers.validatePassword(password);
+      confirmPassword = helpers.validatePassword(confirmPassword);
+      if(password !== confirmPassword)  throw { status: 400, message: "Passwords must match." };
+      
+      const userCreated = await createUser(firstName, lastName, username, password);
+      if(userCreated && userCreated.userCreated)
+        return res.redirect("/login");
+
+    } catch(err){ 
+      const status = err.status || 400;
+      const errorMessage = typeof err === 'string' ? err : err.message || 'Registration failed.';
+      console.log(err);
+
+      return res.status(status).render('signup', {
+        title: "Calendar App | Sign Up",
+        error: errorMessage,
+        hasError: true
+      })
+    }
   });
 
 // GET /login, POST /login
@@ -47,7 +83,7 @@ authRoutes.route("/login")
     }
   })
   .post(async (req, res) => {
-
+    
   });
 
 // GET /signout
