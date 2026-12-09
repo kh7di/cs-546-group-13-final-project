@@ -50,6 +50,20 @@ export const validateUsername = (username) => {
   return username;
 };
 
+export const validateEmail = (email) => {
+  if(!email)
+    throw "Email must be provided."
+  if(typeof email !== "string")
+    throw "Email must be a string.";
+
+  email = email.trim();
+  if(email === "")
+    throw "Email cannot be empty after trimming.";
+
+  let emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!emailRegex.test(email)) throw "Email must be valid."
+  return email;
+};
 // DO NOT TRIM!!!
 export const validatePassword = (password) => {
   if(!password)

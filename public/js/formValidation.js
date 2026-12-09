@@ -13,6 +13,7 @@ if(signupForm){
 
     let firstName = document.getElementById("firstName").value;
     let lastName = document.getElementById("lastName").value;
+    let email = document.getElementById("email").value;
     let username = document.getElementById("username").value;
     let password = document.getElementById("password").value;
     let confirmPassword = document.getElementById("confirmPassword").value;
@@ -22,6 +23,10 @@ if(signupForm){
     } catch(err){ collectErrors.push(err); }
     try{
       lastName = helpers.validateLastName(lastName);
+    } catch(err){ collectErrors.push(err); }
+    
+    try{
+      email = helpers.validateEmail(email);
     } catch(err){ collectErrors.push(err); }
 
     try{
