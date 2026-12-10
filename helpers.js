@@ -97,8 +97,7 @@ export const verifyLoginPassword = (password) => {
     throw "Password must not be empty.";
 
   return password;
-}
-
+};
 
 export const verifyFieldsInObject = (obj, fields) => {
   if(!obj || typeof obj !== "object" || Array.isArray(obj))
@@ -107,4 +106,4 @@ export const verifyFieldsInObject = (obj, fields) => {
   const missingField = fields.find(field => !Object.hasOwn(obj, field) || obj[field] === undefined);
   if(missingField !== undefined)
     throw "Missing fields in request body!";
-}
+};
