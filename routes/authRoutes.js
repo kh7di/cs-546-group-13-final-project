@@ -1,6 +1,8 @@
 import { Router } from "express";
 import * as helpers from "../helpers.js";
-import { createUser } from "../data/users.js";
+import { createUser, authenticateUser } from "../data/users.js";
+import { requireAuthentication, redirectIfAuthenticated } from "../middleware.js"
+
 // plan:
 // GET homepage, signup page, login page, sign out page
 // POST signup page, login page
@@ -8,7 +10,7 @@ import { createUser } from "../data/users.js";
 const authRoutes = Router();
 
 // GET /
-authRoutes.route("/").get(async (req, res) => {
+authRoutes.route("/").get(redirectIfAuthenticated, async (req, res) => {
   try{
     return res.render("home", {
       title: "Calendar Application",
@@ -21,7 +23,7 @@ authRoutes.route("/").get(async (req, res) => {
 
 // GET /signup, POST /signup
 authRoutes.route("/signup")
-  .get(async (req, res) => {
+  .get(redirectIfAuthenticated, async (req, res) => {
     try{
       return res.render("signup", {
         title: "Calendar Application | Sign Up",
@@ -31,7 +33,7 @@ authRoutes.route("/signup")
       return res.status(500).json({error: "Sign up page file missing."});
     }
   })
-  .post(async (req, res) => {
+  .post(redirectIfAuthenticated, async (req, res) => {
     try{
       helpers.verifyFieldsInObject(req.body, ["firstName", "lastName", "username", "email", "password", "confirmPassword"]);
     } catch(e){
@@ -72,7 +74,7 @@ authRoutes.route("/signup")
 
 // GET /login, POST /login
 authRoutes.route("/login")
-  .get(async (req, res) => {
+  .get(redirectIfAuthenticated, async (req, res) => {
     try{
       return res.render("login", {
         title: "Calendar Application | Log In",
@@ -82,20 +84,79 @@ authRoutes.route("/login")
       return res.status(500).json({error: "Log in page file missing."});
     }
   })
-  .post(async (req, res) => {
-    
-  });
-
-// GET /signout
-authRoutes.route("/signout")
-  .get(async (req, res) => {
+  .post(redirectIfAuthenticated, async (req, res) => {
+    let signedIn;
     try{
-      return res.render("signout", {
-        title: "Calendar Application | Sign Out"
-      });
+      helpers.verifyFieldsInObject(req.body, ["username", "password"]);
+      let {username, password} = req.body;
+      username = helpers.validateUsername(username);
+      password = helpers.verifyLoginPassword(password);
+
+      signedIn = await authenticateUser(username, password);
     } catch(e){
-      return res.status(500).json({error: "Sign out page file missing."});
+      if(typeof e === "string"){
+        return res.status(400).render("login", {
+          title: "Calendar App | Log In",
+          error: e,
+          hasError: true,
+          style: "forms.css"
+        });
+      }
+      return res.status(500).render("error", {
+        title: "Error",
+        message: e.message || "Internal server error."
+      })
+    }
+
+    try{
+      req.session.user = signedIn;
+      return res.redirect("/profile");
+    } catch(e){
+      return res.status(500).render("error", {
+        title: "Error",
+        message: e.message || "Internal server error." // WOMP WOMP
+      });
     }
   });
+
+// GET /profile
+authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
+  // you can only run this if youre signed in. everyone else gets the 403 forbidden page.
+  const account = req.session.user;
+  try{
+    return res.render("profile", {
+      title: "Calendar App | Profile",
+      firstName: account.firstName,
+      username: account.username
+    });
+  } catch(e){
+    return res.status(500).render("error", {
+      title: "Error",
+      message: e || "Profile page file missing."
+    })
+  };
+});
+
+// GET /signout
+authRoutes.route("/signout").get(requireAuthentication, async (req, res) => {
+  try{
+    req.session.destroy();
+    res.clearCookie("Cookie");
+  } catch(e){
+    return res.status(500).render("error", {
+      title: "Error",
+      message: e.message || "Internal server error." // WOMP WOMP
+    });
+  }
+
+  try{
+    return res.status(200).render("signout");
+  } catch(e){
+    return res.status(500).render("error", {
+      title: "Error",
+      message: e.message || "Internal server error." // WOMP WOMP
+    });
+  }
+});
 
 export default authRoutes;

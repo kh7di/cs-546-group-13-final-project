@@ -3,6 +3,7 @@ import session from "express-session";
 import exphbs from 'express-handlebars';
 import configRoutes from "./routes/index.js";
 import path from "path";
+import { requestLogger } from "./middleware.js";
 
 const app = express();
 app.use(express.json());
@@ -13,11 +14,12 @@ app.use("/helpers.js", express.static(path.resolve('helpers.js')));
 app.use(
   session({
     name: 'Cookie',
-    secret: "some random string here",
+    secret: "we-are-group-13",
     resave: false,
     saveUninitialized: false
   })
 );
+app.use(requestLogger);
 
 app.engine("handlebars", exphbs.engine({ defaultLayout: "main" }));
 app.set("view engine", "handlebars");
