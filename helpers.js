@@ -99,6 +99,22 @@ export const verifyLoginPassword = (password) => {
   return password;
 };
 
+// used by the status dropdown on the client and the PATCH /api/users/me/status route on the server
+export const validateStatus = (status) => {
+  if(!status)
+    throw "Status must be provided."
+  if(typeof status !== "string")
+    throw "Status must be a string."
+
+  status = status.trim().toLowerCase();
+  if(status.length === 0)
+    throw "Status must not be empty after trimming."
+  if(!["free", "busy", "away"].includes(status))
+    throw "Status must be free, busy, or away."
+
+  return status;
+};
+
 export const verifyFieldsInObject = (obj, fields) => {
   if(!obj || typeof obj !== "object" || Array.isArray(obj))
     throw "Request body must be a JSON object.";
