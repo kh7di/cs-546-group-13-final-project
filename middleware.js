@@ -35,3 +35,12 @@ export const redirectIfAuthenticated = (req, res, next) => {
   }
   return next();
 };
+
+// same idea as requireAuthentication, but for the /api routes.
+// fetch() calls want json back with a 401, not a redirect to the login page.
+export const requireApiAuthentication = (req, res, next) => {
+  if(!req.session.user){
+    return res.status(401).json({ error: "You must be logged in to do that." });
+  }
+  return next();
+};

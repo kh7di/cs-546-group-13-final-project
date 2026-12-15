@@ -134,6 +134,98 @@
 .status-busy { background-color: #fbe0e0; color: #a12b2b; }
 .status-away { background-color: #fdf1d4; color: #8a6206; }
 
+/* status picker under the badge on the profile card */
+.status-form {
+  width: 100%;
+  margin-top: 1em;
+  text-align: left;
+}
+
+.status-form label {
+  display: block;
+  font-size: 0.8em;
+  color: #555;
+  margin-bottom: 0.3em;
+}
+
+.status-controls {
+  display: flex;
+  gap: 0.5em;
+}
+
+.status-controls select {
+  flex: 1;
+  padding: 0.4em;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.status-controls button {
+  padding: 0.4em 0.9em;
+  border: none;
+  border-radius: 6px;
+  background-color: black;
+  color: white;
+  cursor: pointer;
+}
+
+.status-controls button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* outlined so it reads as secondary next to the black update button */
+.status-reset {
+  width: 100%;
+  margin-top: 0.5em;
+  padding: 0.4em 0.9em;
+  border: 1px solid black;
+  border-radius: 6px;
+  background-color: white;
+  color: black;
+  cursor: pointer;
+}
+
+.status-reset:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.status-hint {
+  margin: 0.3em 0 0;
+  font-size: 0.75em;
+  color: #666;
+}
+
+/* has a border, so it doesn't rely on red text alone */
+.status-error {
+  margin: 0.5em 0 0;
+  padding: 0.4em 0.6em;
+  border: 1px solid #a12b2b;
+  border-radius: 6px;
+  color: #a12b2b;
+  font-size: 0.85em;
+}
+
+/* friends card: name on the left, status badge on the right */
+.friend-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.friend-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0;
+}
+
+.friend-name .muted {
+  font-size: 0.85em;
+}
+
 .stat-list {
   list-style: none;
   padding: 0;

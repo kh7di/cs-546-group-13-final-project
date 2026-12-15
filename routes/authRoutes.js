@@ -1,6 +1,6 @@
 import { Router } from "express";
 import * as helpers from "../helpers.js";
-import { createUser, authenticateUser } from "../data/users.js";
+import { createUser, authenticateUser, getFriendStatuses } from "../data/users.js";
 import { requireAuthentication, redirectIfAuthenticated } from "../middleware.js"
 
 // plan:
@@ -152,8 +152,21 @@ const getCurrentWeek = (timeZone) => {
 authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
   // you can only run this if youre signed in. everyone else gets the 403 forbidden page.
   const account = req.session.user;
+
+  // friends only see each other's name + status here, never event details
+  let friends = [];
+  try{
+    if(account._id) friends = await getFriendStatuses(account._id);
+  } catch(e){
+    return res.status(500).render("error", {
+      title: "Error",
+      message: "Could not load your friends. Please try again later."
+    });
+  }
+
   try{
     const friendRequests = account.friendRequests || [];
+    const status = account.status || "free";
     return res.render("profile", {
       title: "Calendar App | Profile",
       style: "profile.css",
@@ -163,7 +176,12 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
       username: account.username,
       email: account.email,
       timeZone: account.timeZone,
-      status: account.status,
+      status: status,
+      statusFree: status === "free",
+      statusBusy: status === "busy",
+      statusAway: status === "away",
+      friends: friends,
+      hasFriends: friends.length > 0,
       friendCount: (account.friends || []).length,
       groupCount: (account.groups || []).length,
       incomingCount: friendRequests.filter((request) => request.direction === "incoming").length,

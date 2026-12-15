@@ -13,7 +13,23 @@
       <div class="avatar">{{initial}}</div>
       <h1>{{firstName}} {{lastName}}</h1>
       <p class="muted">@{{username}}</p>
-      <span class="status status-{{status}}">{{#if status}}{{status}}{{else}}no status{{/if}}</span>
+      <span id="status-badge" class="status status-{{status}}" aria-live="polite">{{status}}</span>
+
+      {{!-- sent with fetch() by public/js/status.js, the page never reloads --}}
+      <form id="status-form" class="status-form">
+        <label for="status-select">Set your status</label>
+        <div class="status-controls">
+          <select id="status-select" name="status">
+            <option value="free"{{#if statusFree}} selected{{/if}}>Free</option>
+            <option value="busy"{{#if statusBusy}} selected{{/if}}>Busy</option>
+            <option value="away"{{#if statusAway}} selected{{/if}}>Away</option>
+          </select>
+          <button type="submit">Update</button>
+        </div>
+        <button type="button" id="status-reset" class="status-reset" aria-describedby="status-reset-hint">Reset to calendar</button>
+        <p id="status-reset-hint" class="status-hint">Busy if you have an event right now, free if you don't.</p>
+        <p id="status-error" class="status-error" role="alert" hidden></p>
+      </form>
       <dl>
         <dt>Email</dt>
         <dd>{{email}}</dd>
@@ -24,8 +40,21 @@
 
     <section class="card">
       <h2>Friends <span class="count">{{friendCount}}</span></h2>
-      {{!-- TODO: list friend names + statuses once there's a data function for it --}}
-      <p class="placeholder">Friend list goes here.</p>
+      {{#if hasFriends}}
+        <ul class="friend-list">
+          {{#each friends}}
+            <li>
+              <span class="friend-name">
+                {{this.firstName}} {{this.lastName}}
+                <span class="muted">@{{this.username}}</span>
+              </span>
+              <span class="status status-{{this.status}}">{{this.status}}</span>
+            </li>
+          {{/each}}
+        </ul>
+      {{else}}
+        <p class="placeholder">No friends yet.</p>
+      {{/if}}
     </section>
 
     <section class="card">
@@ -69,3 +98,5 @@
     </section>
   </div>
 </main>
+
+<script type="module" src="/js/status.js"></script>

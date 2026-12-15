@@ -31,6 +31,7 @@ const main = async () => {
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
       timeZone: "America/New York",
       status: "free",
+      statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [aarnavId, dheereshaId, kaziId],
       friendRequests: [
         {
@@ -55,6 +56,7 @@ const main = async () => {
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
       timeZone: "America/New York",
       status: "busy",
+      statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [khadiId, dheereshaId, kaziId],
       friendRequests: [
         {
@@ -74,6 +76,7 @@ const main = async () => {
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
       timeZone: "America/New York",
       status: "free",
+      statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [khadiId, aarnavId, kaziId],
       friendRequests: [
         {
@@ -93,6 +96,7 @@ const main = async () => {
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
       timeZone: "America/New York",
       status: "away",
+      statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [khadiId, aarnavId, dheereshaId],
       friendRequests: [
         {
@@ -112,6 +116,7 @@ const main = async () => {
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
       timeZone: "America/New York",
       status: "away",
+      statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [janeId],
       friendRequests: [
         {
@@ -141,6 +146,7 @@ const main = async () => {
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
       timeZone: "America/New York",
       status: "busy",
+      statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [johnId],
       friendRequests: [
         {
