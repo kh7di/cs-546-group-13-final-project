@@ -119,15 +119,56 @@ authRoutes.route("/login")
     }
   });
 
+// builds sun-sat for the current week so the profile calendar has real dates.
+// uses the user's time zone if it's a valid one, otherwise falls back to the server's.
+const getCurrentWeek = (timeZone) => {
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  let todayString;
+  try{
+    // en-CA formats as YYYY-MM-DD
+    todayString = new Intl.DateTimeFormat("en-CA", { timeZone: timeZone || undefined }).format(new Date());
+  } catch(e){
+    todayString = new Intl.DateTimeFormat("en-CA").format(new Date());
+  }
+
+  const today = new Date(`${todayString}T00:00:00.000Z`);
+  const sunday = new Date(today);
+  sunday.setUTCDate(today.getUTCDate() - today.getUTCDay());
+
+  const week = [];
+  for(let i = 0; i < 7; i++){
+    const day = new Date(sunday);
+    day.setUTCDate(sunday.getUTCDate() + i);
+    week.push({
+      name: dayNames[i],
+      date: day.getUTCDate(),
+      isToday: day.getTime() === today.getTime()
+    });
+  }
+  return week;
+};
+
 // GET /profile
 authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
   // you can only run this if youre signed in. everyone else gets the 403 forbidden page.
   const account = req.session.user;
   try{
+    const friendRequests = account.friendRequests || [];
     return res.render("profile", {
       title: "Calendar App | Profile",
+      style: "profile.css",
       firstName: account.firstName,
-      username: account.username
+      lastName: account.lastName,
+      initial: account.firstName ? account.firstName[0].toUpperCase() : "?",
+      username: account.username,
+      email: account.email,
+      timeZone: account.timeZone,
+      status: account.status,
+      friendCount: (account.friends || []).length,
+      groupCount: (account.groups || []).length,
+      incomingCount: friendRequests.filter((request) => request.direction === "incoming").length,
+      outgoingCount: friendRequests.filter((request) => request.direction === "outgoing").length,
+      weekDays: getCurrentWeek(account.timeZone)
     });
   } catch(e){
     return res.status(500).render("error", {

@@ -1,4 +1,71 @@
+<header id="profile-header">
+  <p class="brand">Calendar App</p>
+  <nav>
+    <span>Signed in as <strong>@{{username}}</strong></span>
+    <a href="/signout" class="signout-link">Sign Out</a>
+  </nav>
+</header>
+
 <main id="profile-page">
-  <div>
-    <h1>Profile Stuff</h1>
+  {{!-- left column: who you are + your people --}}
+  <aside class="profile-sidebar">
+    <section class="card profile-card">
+      <div class="avatar">{{initial}}</div>
+      <h1>{{firstName}} {{lastName}}</h1>
+      <p class="muted">@{{username}}</p>
+      <span class="status status-{{status}}">{{#if status}}{{status}}{{else}}no status{{/if}}</span>
+      <dl>
+        <dt>Email</dt>
+        <dd>{{email}}</dd>
+        <dt>Time zone</dt>
+        <dd>{{#if timeZone}}{{timeZone}}{{else}}Not set{{/if}}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Friends <span class="count">{{friendCount}}</span></h2>
+      {{!-- TODO: list friend names + statuses once there's a data function for it --}}
+      <p class="placeholder">Friend list goes here.</p>
+    </section>
+
+    <section class="card">
+      <h2>Friend Requests</h2>
+      <ul class="stat-list">
+        <li><span>Incoming</span><span class="count">{{incomingCount}}</span></li>
+        <li><span>Outgoing</span><span class="count">{{outgoingCount}}</span></li>
+      </ul>
+      {{!-- TODO: accept / decline buttons for incoming requests --}}
+    </section>
+
+    <section class="card">
+      <h2>Groups <span class="count">{{groupCount}}</span></h2>
+      {{!-- TODO: list group names, link to each group page --}}
+      <p class="placeholder">Group list goes here.</p>
+    </section>
+  </aside>
+
+  {{!-- right column: calendar + events --}}
+  <div class="profile-content">
+    <section class="card">
+      <h2>This Week</h2>
+      {{!-- TODO: fill each day with the user's events --}}
+      <div class="week-grid">
+        {{#each weekDays}}
+          <div class="day{{#if this.isToday}} today{{/if}}">
+            <div class="day-label">
+              <span>{{this.name}}</span>
+              <span class="day-number">{{this.date}}</span>
+            </div>
+            <div class="day-events"></div>
+          </div>
+        {{/each}}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Upcoming Events</h2>
+      {{!-- TODO: upcoming events (group + personal), with accept/decline --}}
+      <p class="placeholder">Upcoming events go here.</p>
+    </section>
+  </div>
 </main>
