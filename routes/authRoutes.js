@@ -2,7 +2,7 @@ import { Router } from "express";
 import * as helpers from "../helpers.js";
 import { createUser, authenticateUser, getFriendStatuses } from "../data/users.js";
 import { requireAuthentication, redirectIfAuthenticated } from "../middleware.js"
-
+import { getGroups } from "../data/groups.js"
 // plan:
 // GET homepage, signup page, login page, sign out page
 // POST signup page, login page
@@ -183,6 +183,7 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
       friends: friends,
       hasFriends: friends.length > 0,
       friendCount: (account.friends || []).length,
+      groups: await getGroups(account._id),
       groupCount: (account.groups || []).length,
       incomingCount: friendRequests.filter((request) => request.direction === "incoming").length,
       outgoingCount: friendRequests.filter((request) => request.direction === "outgoing").length,

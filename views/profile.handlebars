@@ -67,9 +67,17 @@
     </section>
 
     <section class="card">
-      <h2>Groups <span class="count">{{groupCount}}</span></h2>
-      {{!-- TODO: list group names, link to each group page --}}
-      <p class="placeholder">Group list goes here.</p>
+      <h2>Groups <span class="count">{{groupCount}}</span> <a id="create-group-btn" href="/groups/create">Create Group</a></h2>
+      {{#if groups}}
+        <ul class="group-list">
+        {{#each groups}}
+          <li><a href="/groups/{{this._id}}"> <span>{{this.name}}</span> </a></li>
+        {{/each}}
+        </ul>
+      {{else}}
+      <p>You are in no groups!</p>
+      {{/if}}
+      
     </section>
   </aside>
 
