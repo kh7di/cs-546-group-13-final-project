@@ -1,0 +1,26 @@
+<main id="creategroup-page">
+  <div>
+    <h1>Create a Group</h1>
+    {{#if hasError}} <!-- for route/server-side errors -->
+    <div id="errors-wrapper" class="error">{{error}}</div>
+    {{else}}        <!-- for client-side errors-->
+    <div id="errors-wrapper" class="error" hidden>
+      <ul id="errorList"></ul>
+    </div>
+    {{/if}}
+    <!-- this was how i displayed the client/server errors in lab 10 but i dont like how it looks so ill prob change it -->
+
+    <form id="creategroup-form" name="creategroup-form" method="POST" action="/groups/create">
+
+      <label for="groupName">Group Name</label>
+        <input id="groupName" type="text" name="groupName">
+
+      <label for="groupDescription">Group Description</label>
+        <input id="groupDescription" type="text" name="groupDescription">
+
+      <label for="submitButton"></label>
+        <input type="submit" id="submitButton" name="submitButton" value="Create Group"> 
+    </form>
+  </div>
+  <p class="link-to-page">Or, <a href="/profile">go back to your profile</a></p>
+</main>
