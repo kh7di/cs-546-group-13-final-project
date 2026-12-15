@@ -10,13 +10,14 @@ export const getGroups = async (userId) => {
 
   // let userGroups = user.groups;   // just an array of objectids rn
   const groupCollection = await groups();
-  
-  let userGroupInfo = user.groups.reduce(async (arr, groupId, idx) => {
-    let groupInfo = await groupCollection.findOne({_id: groupId});
-    groupInfo._id = groupInfo._id.toString();
-    arr.push(groupInfo);
-    return arr;
-  }, []);
+  let userGroupInfo = []
+  for (const groupId of user.groups) {
+    let groupInfo = await groupCollection.findOne({ _id: groupId });
+    if (groupInfo) {
+      groupInfo._id = groupInfo._id.toString();
+      userGroupInfo.push(groupInfo);
+    }
+  }
   
   return userGroupInfo;
 };
