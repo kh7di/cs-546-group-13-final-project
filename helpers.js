@@ -1,4 +1,6 @@
 // lowkey just copied all my helper funcs from lab 10 -khadi
+import { ObjectId } from "mongodb";
+
 export const validateFirstName = (firstName) => {
   if(!firstName)
     throw "First name must be provided."
@@ -106,4 +108,54 @@ export const verifyFieldsInObject = (obj, fields) => {
   const missingField = fields.find(field => !Object.hasOwn(obj, field) || obj[field] === undefined);
   if(missingField !== undefined)
     throw "Missing fields in request body!";
+};
+
+export const validateGroupName = (groupName) => {
+  if(!groupName)
+    throw "Group name must be provided."
+  if(typeof groupName !== "string") 
+    throw "Group name must be a string."
+  
+  groupName = groupName.trim();
+  if(groupName.length === 0)
+    throw "Group name must not be empty after trimming."
+  if((/[^\w]|_/).test(groupName))
+    throw "Group name must only contain letters and digits."    // might change. we need exclamation points.
+  if(groupName.length < 5 || groupName.length > 20) 
+    throw "Group name must be 5-20 characters long."
+
+  return groupName;
+};
+
+export const validateGroupDescription = (groupDescription) => {
+  if(!groupDescription)
+    throw "Group description must be provided."
+  if(typeof groupDescription !== "string")
+    throw "Group description must be a string."
+  
+  groupDescription = groupDescription.trim();
+  if(groupDescription.length === 0)
+    throw "Group description must not be empty after trimming."
+  if(groupDescription.length > 100)
+    throw "Group description cannot be more than 100 characters after trimming."
+  // i copied the notes verification from lab 6 for this, so this prob doesnt matter so i just commented it out in case we do care
+  // if(!(/^(?!.*(.)\1\1\1\1)/).test(groupDescription))
+  //   throw "Group description cannot have the same character repeating 5 or more times consecutively."
+
+  return groupDescription;
+};
+
+export const verifyId = (id) => {
+  if(!id)
+    throw "ID must be provided.";
+  if(typeof id !== "string")
+    throw "ID must be a string.";
+
+  id = id.trim();
+  if(id.length === 0)
+    throw "ID cannot be empty after trimming.";     // cant give bunch of spaces.
+  if(!ObjectId.isValid(id))
+    throw "Invalid MongoDB ID";                // not right mongodb format
+  
+  return id;
 };

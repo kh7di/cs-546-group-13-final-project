@@ -21,6 +21,12 @@ app.use(
 );
 app.use(requestLogger);
 
+// for accessing user info in handlebars files w/o passing everything into res.render every time. Wins
+app.use((req, res, next) => {
+  res.locals.user = req.session.user || null;
+  next();
+});
+
 app.engine("handlebars", exphbs.engine({ defaultLayout: "main" }));
 app.set("view engine", "handlebars");
 
