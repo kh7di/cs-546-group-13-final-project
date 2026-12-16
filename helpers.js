@@ -1,5 +1,4 @@
 // lowkey just copied all my helper funcs from lab 10 -khadi
-import { ObjectId } from "mongodb";
 
 export const validateFirstName = (firstName) => {
   if(!firstName)
@@ -170,7 +169,9 @@ export const verifyId = (id) => {
   id = id.trim();
   if(id.length === 0)
     throw "ID cannot be empty after trimming.";     // cant give bunch of spaces.
-  if(!ObjectId.isValid(id))
+  // the browser loads this file too and can't import mongodb, so check for 24 hex characters by hand.
+  // (ObjectId.isValid would also accept any 12 character string anyway)
+  if(id.length !== 24 || [...id].some((char) => !"0123456789abcdefABCDEF".includes(char)))
     throw "Invalid MongoDB ID";                // not right mongodb format
   
   return id;
