@@ -32,7 +32,7 @@ const checkQueryDate = (value, varName) => {
 router.route('/calendar').get(requireAuthentication, async (req, res) => {
   const account = req.session.user;
   return res.render('calendar', {
-    title: 'Calendar App | Calendar',
+    title: 'Overlap | Calendar',
     style: 'calendar.css',
     username: account.username,
     timeZone: validTimeZoneOrEmpty(account.timeZone)

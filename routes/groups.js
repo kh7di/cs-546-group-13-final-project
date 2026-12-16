@@ -25,7 +25,7 @@ groupRoutes.route("/create")
   .get(requireAuthentication, async (req, res) => {
     try{
       return res.render("createGroup", {
-        title: "Calendar Application | Create Group",
+        title: "Overlap | Create Group",
         style: "forms.css"
       });
     } catch(e){
@@ -39,7 +39,7 @@ groupRoutes.route("/create")
             console.log(e);
 
       return res.status(400).render("error", {
-        title: "Calendar App | Create Group",
+        title: "Overlap | Create Group",
         error: e,
         hasError: true
       });
@@ -59,7 +59,7 @@ groupRoutes.route("/create")
       const errorMessage = typeof err === 'string' ? err : err.message || 'Group creation failed.';
       console.log(err);
       return res.status(status).render('createGroup', {
-        title: "Calendar App | Create Group",
+        title: "Overlap | Create Group",
         error: errorMessage,
         hasError: true,
         style: "forms.css"
