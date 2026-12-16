@@ -15,7 +15,7 @@ const authRoutes = Router();
 authRoutes.route("/").get(redirectIfAuthenticated, async (req, res) => {
   try{
     return res.render("home", {
-      title: "Calendar Application",
+      title: "Overlap",
       style: "home.css"
     });
   } catch(e){
@@ -28,7 +28,7 @@ authRoutes.route("/signup")
   .get(redirectIfAuthenticated, async (req, res) => {
     try{
       return res.render("signup", {
-        title: "Calendar Application | Sign Up",
+        title: "Overlap | Sign Up",
         style: "forms.css"
       });
     } catch(e){
@@ -40,7 +40,7 @@ authRoutes.route("/signup")
       helpers.verifyFieldsInObject(req.body, ["firstName", "lastName", "username", "email", "password", "confirmPassword"]);
     } catch(e){
       return res.status(400).render("error", {
-        title: "Calendar App | Sign Up",
+        title: "Overlap | Sign Up",
         error: e,
         hasError: true
       });
@@ -66,7 +66,7 @@ authRoutes.route("/signup")
       const errorMessage = typeof err === 'string' ? err : err.message || 'Registration failed.';
 
       return res.status(status).render('signup', {
-        title: "Calendar App | Sign Up",
+        title: "Overlap | Sign Up",
         error: errorMessage,
         hasError: true,
         style: "forms.css"
@@ -79,7 +79,7 @@ authRoutes.route("/login")
   .get(redirectIfAuthenticated, async (req, res) => {
     try{
       return res.render("login", {
-        title: "Calendar Application | Log In",
+        title: "Overlap | Log In",
         style: "forms.css"
       });
     } catch(e){
@@ -98,7 +98,7 @@ authRoutes.route("/login")
     } catch(e){
       if(typeof e === "string"){
         return res.status(400).render("login", {
-          title: "Calendar App | Log In",
+          title: "Overlap | Log In",
           error: e,
           hasError: true,
           style: "forms.css"
@@ -153,7 +153,7 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
     const groups = await getGroups(account._id);
     const status = account.status || "free";
     return res.render("profile", {
-      title: "Calendar App | Profile",
+      title: "Overlap | Profile",
       style: "profile.css",
       firstName: account.firstName,
       lastName: account.lastName,

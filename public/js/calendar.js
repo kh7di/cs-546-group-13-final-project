@@ -298,7 +298,7 @@ if (page) {
 
     const days = getGridDays(view, anchor);
     titleHeading.textContent = getTitle(view, anchor, days);
-    document.title = `Calendar App | ${titleHeading.textContent}`;
+    document.title = `Overlap | ${titleHeading.textContent}`;
 
     const from = startOfDayIn(days[0], timeZone);
     const to = startOfDayIn(addDays(days[days.length - 1], 1), timeZone);
