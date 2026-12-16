@@ -112,12 +112,34 @@ async function request(me, form) {
   }
 }
 
+// Edits change the whole series. Only the creator can edit, and only personal events.
+async function editPersonal(calendar, me, id, event) {
+  const filter = { _id: objectId(id), type: 'personal', creatorId: me };
+  const original = await calendar.findOne(filter);
+  if (!original) throw 'Event not found.';
+  const before = original.recurring;
+  const after = event.recurring;
+  if (before && after && before.unit === after.unit) {
+    // Seeded weekly events repeat on several weekdays and the form has no weekday picker, so keep them.
+    if (after.unit === 'week' && !before.zone && Array.isArray(before.days) && before.days.length) {
+      after.days = before.days;
+      delete after.zone;
+    }
+    // Removed occurrences still line up only if the schedule did not move.
+    if (+original.start === +event.start && before.frequency === after.frequency)
+      after.exceptions = before.exceptions || [];
+  }
+  const result = await calendar.updateOne(filter, { $set: event });
+  if (!result.matchedCount) throw 'Event not found.';
+}
+
 export async function savePlan(userId, input) {
   const me = objectId(userId);
   const form = checkPlan(input);
   const { action, id, event, scope, start } = form;
   if (['send', 'accept', 'decline'].includes(action)) return request(me, form);
   const calendar = await events();
+  if (action === 'edit') return editPersonal(calendar, me, id, event);
   if (event) {
     const invite = action === 'invite';
     if (invite) await friend(userId, id);

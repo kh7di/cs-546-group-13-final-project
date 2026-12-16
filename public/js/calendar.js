@@ -3,6 +3,8 @@
 // days in the grid are "plain dates": a Date at utc midnight that only stands for a calendar day,
 // so adding days never trips over daylight saving. real instants only come in when talking to the server.
 
+import { openEditDialog, openRemoveDialog } from './eventActions.js';
+
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // month cells get cramped, the rest goes behind a "+N more" link to the week view
 const MAX_CHIPS_PER_MONTH_CELL = 3;
@@ -190,21 +192,20 @@ if (page) {
       if (occurrence.location) chip.appendChild(makeElement('span', 'event-meta', occurrence.location));
     }
     if (occurrence.type === 'personal') {
+      // edit and remove sit on one row, each taking half of it (see planning.css)
+      const actions = makeElement('div', 'event-actions');
+      const edit = makeElement('button', 'edit-event', 'Edit');
+      edit.type = 'button';
+      edit.setAttribute('aria-label', 'Edit ' + occurrence.name);
+      edit.addEventListener('click', () => openEditDialog(occurrence, timeZone));
+      actions.appendChild(edit);
+
       const remove = makeElement('button','remove-event','Remove');
       remove.type = 'button';
       remove.setAttribute('aria-label','Remove ' + occurrence.name);
-      remove.addEventListener('click', () => {
-        const dialog = document.querySelector('#remove-dialog');
-        const form = dialog.querySelector('.planner');
-        form.dataset.id = occurrence.id;
-        form.dataset.start = occurrence.start.toISOString();
-        form.elements.scope.value = 'one';
-        form.elements.scope.parentElement.hidden = !occurrence.isRecurring;
-        form.querySelector('.summary').textContent = occurrence.name + ' · ' + occurrence.start.toLocaleString([], {timeZone});
-        form.querySelector('[role=alert]').textContent = '';
-        dialog.showModal();
-      });
-      chip.appendChild(remove);
+      remove.addEventListener('click', () => openRemoveDialog(occurrence, timeZone));
+      actions.appendChild(remove);
+      chip.appendChild(actions);
     }
     return chip;
   };

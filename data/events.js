@@ -236,6 +236,17 @@ export const getCalendarEvents = async (userId, from, to) => {
 
   const calendarEvents = [];
   for (const event of candidates) {
+    // the edit form changes the whole series, so it needs where the series starts, not just this occurrence
+    let series = null;
+    if (event.type === 'personal') {
+      series = {
+        start: new Date(event.start).toISOString(),
+        end: new Date(event.end).toISOString(),
+        unit: event.recurring ? event.recurring.unit : '',
+        frequency: event.recurring ? event.recurring.frequency : 1,
+        until: event.recurring && event.recurring.until ? new Date(event.recurring.until).toISOString() : ''
+      };
+    }
     for (const occurrence of expandOccurrences(event, from, to)) {
       calendarEvents.push({
         id: event._id.toString(),
@@ -246,6 +257,7 @@ export const getCalendarEvents = async (userId, from, to) => {
         status: event.status,
         groupName: event.groupId ? groupNames[event.groupId.toString()] || '' : '',
         isRecurring: Boolean(event.recurring),
+        series: series,
         start: occurrence.start.toISOString(),
         end: occurrence.end.toISOString()
       });
@@ -344,7 +356,20 @@ export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
     type: event.type,
     status: event.status,
     start: new Date(event.start),
-    end: new Date(event.end)
+    end: new Date(event.end),
+    // the edit and remove buttons read this back with JSON.parse (public/js/eventActions.js).
+    // {{ }} escapes the quotes, so it's safe inside the html attribute
+    eventData: event.type === 'personal'
+      ? JSON.stringify({
+          id: event.id,
+          name: event.name,
+          location: event.location,
+          description: event.description,
+          isRecurring: event.isRecurring,
+          series: event.series,
+          start: event.start
+        })
+      : ''
   }));
 
   const week = [];
@@ -357,7 +382,8 @@ export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
         name: occurrence.name,
         time: getTimeLabel(occurrence.start, occurrence.end, dayStart, dayEnd, timeZone),
         typeClass: TYPE_CLASSES[occurrence.type] || 'personal',
-        isTentative: occurrence.status === 'tentative'
+        isTentative: occurrence.status === 'tentative',
+        eventData: occurrence.eventData
       }));
     week.push({
       name: DAY_NAMES[i],

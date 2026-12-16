@@ -39,12 +39,14 @@ for (const form of document.querySelectorAll('.planner')) {
       data.action = form.dataset.action || event.submitter?.value;
       data.id = form.dataset.id;
       if (data.action === 'remove') data.start = form.dataset.start;
-      if (data.action === 'personal' || data.action === 'invite') {
+      if (['personal', 'invite', 'edit'].includes(data.action)) {
         data.zone = zone;
         data.unit = data.unit || '';
         data.start = localTime(data.start);
         data.end = localTime(data.end);
-        data.until = data.until ? localTime(data.until + 'T23:59') : '';
+        // An untouched last date keeps its exact time, so occurrences removed later that day stay removed.
+        if (data.until && data.until === form.dataset.untilDay) data.until = form.dataset.until;
+        else data.until = data.until ? localTime(data.until + 'T23:59') : '';
       }
       checkPlan(data);
       buttons.forEach((button) => (button.disabled = true));
@@ -57,7 +59,7 @@ for (const form of document.querySelectorAll('.planner')) {
       const result = await response.json();
       if (!response.ok) throw result.error;
       if (data.action === 'invite') location.assign('/profile');
-      else if (data.action === 'personal')
+      else if (data.action === 'personal' || (data.action === 'edit' && location.pathname === '/calendar'))
         location.assign('/calendar?day=' + form.elements.start.value.slice(0, 10));
       else location.reload();
     } catch (error) {
