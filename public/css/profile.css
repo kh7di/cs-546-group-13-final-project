@@ -134,7 +134,6 @@
 .status-busy { background-color: #fbe0e0; color: #a12b2b; }
 .status-away { background-color: #fdf1d4; color: #8a6206; }
 
-/* status picker under the badge on the profile card */
 .status-form {
   width: 100%;
   margin-top: 1em;
@@ -174,7 +173,6 @@
   cursor: wait;
 }
 
-/* outlined so it reads as secondary next to the black update button */
 .status-reset {
   width: 100%;
   margin-top: 0.5em;
@@ -197,7 +195,6 @@
   color: #666;
 }
 
-/* has a border, so it doesn't rely on red text alone */
 .status-error {
   margin: 0.5em 0 0;
   padding: 0.4em 0.6em;
@@ -207,7 +204,6 @@
   font-size: 0.85em;
 }
 
-/* friends card: name on the left, status badge on the right */
 .friend-list {
   list-style: none;
   padding: 0;
@@ -236,6 +232,36 @@
   display: flex;
   justify-content: space-between;
   padding: 0.4em 0;
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  margin-bottom: 0.75em;
+}
+
+.card-heading h2 {
+  margin: 0;
+}
+
+.expand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.3em 0.8em;
+  border: 1px solid black;
+  border-radius: 8px;
+  color: black;
+  font-size: 0.85em;
+  text-decoration: none;
+}
+
+.expand-link:hover,
+.expand-link:focus-visible {
+  background-color: black;
+  color: white;
 }
 
 /* week calendar */

@@ -84,7 +84,10 @@
   {{!-- right column: calendar + events --}}
   <div class="profile-content">
     <section class="card">
-      <h2>This Week</h2>
+      <div class="card-heading">
+        <h2>This Week</h2>
+        <a href="/calendar" class="expand-link" aria-label="Expand to full calendar"><span aria-hidden="true">&#x2922;</span> Expand</a>
+      </div>
       {{!-- TODO: fill each day with the user's events --}}
       <div class="week-grid">
         {{#each weekDays}}

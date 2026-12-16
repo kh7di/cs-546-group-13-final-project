@@ -1,0 +1,43 @@
+<header id="calendar-header">
+  <p class="brand">Calendar App</p>
+  <nav>
+    <a href="/profile" class="nav-link">Profile</a>
+    <span>Signed in as <strong>@{{username}}</strong></span>
+    <a href="/signout" class="signout-link">Sign Out</a>
+  </nav>
+</header>
+
+{{!-- the grid gets drawn by public/js/calendar.js, which loads the events from /api/events --}}
+<main id="calendar-page" data-time-zone="{{timeZone}}">
+  <div class="calendar-toolbar">
+    <div>
+      <h1>Calendar</h1>
+      <h2 id="calendar-title" aria-live="polite">&nbsp;</h2>
+    </div>
+
+    <div class="calendar-controls">
+      <div class="calendar-nav">
+        <button type="button" id="calendar-prev" aria-label="Previous">&lsaquo;</button>
+        <button type="button" id="calendar-today">Today</button>
+        <button type="button" id="calendar-next" aria-label="Next">&rsaquo;</button>
+      </div>
+      <div class="view-toggle" role="group" aria-label="Calendar view">
+        <button type="button" id="view-month" aria-pressed="true">Month</button>
+        <button type="button" id="view-week" aria-pressed="false">Week</button>
+      </div>
+    </div>
+  </div>
+
+  <p id="calendar-zone" class="calendar-zone"></p>
+  <p id="calendar-error" class="calendar-error" role="alert" hidden></p>
+
+  <div id="calendar-grid" class="calendar-grid-wrapper">
+    <p class="calendar-loading">Loading your calendar...</p>
+  </div>
+
+  <noscript>
+    <p class="calendar-error">The calendar needs JavaScript turned on to show your events.</p>
+  </noscript>
+</main>
+
+<script type="module" src="/js/calendar.js"></script>
