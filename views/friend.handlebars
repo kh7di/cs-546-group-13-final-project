@@ -1,0 +1,22 @@
+<main class="friend-page">
+  <a href="/profile">Back to profile</a>
+  <h1>{{firstName}} {{lastName}} (@{{username}})</h1>
+  <p>Current status · {{status}}</p>
+  <div class="plan-grid">
+    <section>
+      <h2>Busy times over the next 14 days</h2>
+      <p class="zone"></p>
+      <ul>
+        {{#each busy}}
+          <li data-start="{{start}}" data-end="{{end}}"></li>
+        {{else}}
+          <li>No scheduled events in this period.</li>
+        {{/each}}
+      </ul>
+    </section>
+    <section>
+      <h2>Plan an event</h2>
+      {{> plan}}
+    </section>
+  </div>
+</main>

@@ -6,6 +6,7 @@ import path from "path";
 import { requestLogger } from "./middleware.js";
 
 const app = express();
+app.get('/js/luxon.mjs', (req,res) => res.sendFile(path.resolve('node_modules/luxon/build/es6/luxon.mjs')));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));

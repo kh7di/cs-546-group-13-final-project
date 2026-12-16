@@ -9,9 +9,11 @@
       <link rel="stylesheet" href="/css/{{style}}">
     {{/if}}
     <script type="module" defer src="/js/formValidation.js"></script>
+    <link rel="stylesheet" href="/css/planning.css">
+    {{#if user}}<script type="module" src="/js/planning.js"></script>{{/if}}
   </head>
   
-  <body>
+  <body data-zone="{{user.timeZone}}">
     {{{body}}}
   </body>
 </html>

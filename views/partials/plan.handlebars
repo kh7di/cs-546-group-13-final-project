@@ -1,0 +1,25 @@
+<form class="planner" data-action="{{#if id}}invite{{else}}personal{{/if}}" data-id="{{id}}">
+  <p>Times in <strong class="zone"></strong></p>
+  <label>Event name <input name="name" required maxlength="100"></label>
+  <label>Location (optional) <input name="location" maxlength="100"></label>
+  <label>Description (optional) <textarea name="description" maxlength="500"></textarea></label>
+  <label>Starts <input name="start" type="datetime-local" required></label>
+  <label>Ends <input name="end" type="datetime-local" required></label>
+  {{#unless id}}
+  <label>Repeat
+    <select name="unit">
+      <option value="">Does not repeat</option>
+      <option value="day">Daily</option><option value="week">Weekly</option>
+      <option value="month">Monthly</option><option value="year">Yearly</option>
+    </select>
+  </label>
+  <fieldset hidden disabled>
+    <legend>Repeat settings</legend>
+    <label>Interval (number of selected units) <input type="number" name="frequency" min="1" max="99" value="1" required></label>
+    <label>Last date (optional) <input name="until" type="date"></label>
+    <p>Months without the chosen day are skipped.</p>
+  </fieldset>
+  {{/unless}}
+  <button>{{#if id}}Send invitation{{else}}Save event{{/if}}</button>
+  <p role="alert"></p>
+</form>

@@ -1,0 +1,102 @@
+.friend-page {
+  max-width: 64rem;
+  margin: 2rem auto;
+  padding: 1.25rem;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 2rem;
+}
+.plan-grid section,
+#calendar-page dialog {
+  background: white;
+  color: #182642;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  border: 1px solid #ccd6e3;
+}
+.plan-grid li {
+  margin-bottom: 0.75rem;
+  line-height: 1.55;
+}
+.planner {
+  margin-block: 1rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.planner label {
+  display: block;
+  margin-bottom: 0.85rem;
+  font-weight: 600;
+}
+.planner :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #73819a;
+  border-radius: 0.45rem;
+  margin-top: 0.35rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-weight: 400;
+  color: #182642;
+  background: white;
+}
+.planner fieldset {
+  margin-bottom: 1rem;
+  border: 1px solid #ccd6e3;
+}
+.planner [hidden] {
+  display: none;
+}
+.planner [role='alert'] {
+  color: #a12130;
+}
+.planner button,
+.plan-button,
+dialog button {
+  background: #29499b;
+  border: 0;
+  border-radius: 0.5rem;
+  color: white;
+  padding: 0.6rem 0.85rem;
+  cursor: pointer;
+  font: inherit;
+}
+.planner button:hover,
+.plan-button:hover {
+  background: #152e70;
+}
+.planner button:disabled {
+  opacity: 0.65;
+}
+#calendar-page dialog {
+  margin: auto;
+  width: min(28rem, 90vw);
+  max-height: 85vh;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: rgb(15 25 45 / 55%);
+}
+dialog form[method] {
+  text-align: right;
+}
+.event-chip .remove-event {
+  color: #792235;
+  background: white;
+  font-size: 0.78rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+.planner :focus-visible,
+.remove-event:focus-visible {
+  outline: 3px solid #1464ab;
+  outline-offset: 2px;
+}
+.calendar-month .event-personal {
+  flex-direction: column;
+}
