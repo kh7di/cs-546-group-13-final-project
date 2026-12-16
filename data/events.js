@@ -242,3 +242,116 @@ export const getCalendarEvents = async (userId, from, to) => {
   calendarEvents.sort((a, b) => a.start.localeCompare(b.start));
   return calendarEvents;
 };
+
+// ---- time zone helpers for the profile's "this week" card ----
+// same math as public/js/calendar.js, the browser can't import server files so it's copied here
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const TYPE_CLASSES = { personal: 'personal', group: 'group', quick_planning: 'quick-plan' };
+
+// a bad or missing time zone falls back to the server's own, same as before
+const pickTimeZone = (timeZone) => {
+  if (typeof timeZone === 'string' && timeZone.trim() !== '') {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: timeZone.trim() });
+      return timeZone.trim();
+    } catch (e) {}
+  }
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+};
+
+const getZonedParts = (date, timeZone) => {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hourCycle: 'h23'
+  });
+  const parts = {};
+  for (const part of formatter.formatToParts(date)) {
+    parts[part.type] = Number(part.value);
+  }
+  return parts;
+};
+
+const getOffsetMs = (date, timeZone) => {
+  const parts = getZonedParts(date, timeZone);
+  const asIfUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+  return asIfUtc - Math.floor(date.getTime() / 1000) * 1000;
+};
+
+// plainDate is a utc midnight standing for a calendar day, this gives the real instant that day starts in the zone
+const startOfDayIn = (plainDate, timeZone) => {
+  const guess = plainDate.getTime();
+  const firstOffset = getOffsetMs(new Date(guess), timeZone);
+  let result = guess - firstOffset;
+  // daylight saving can change between the guess and the answer
+  const secondOffset = getOffsetMs(new Date(result), timeZone);
+  if (secondOffset !== firstOffset) result = guess - secondOffset;
+  return new Date(result);
+};
+
+const formatTime = (date, timeZone) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).format(date);
+
+// multi day events show how they cover the day instead of a start time
+const getTimeLabel = (start, end, dayStart, dayEnd, timeZone) => {
+  const startsToday = start >= dayStart;
+  const endsToday = end <= dayEnd;
+  if (!startsToday && !endsToday) return 'All day';
+  if (!startsToday) return `Until ${formatTime(end, timeZone)}`;
+  return formatTime(start, timeZone);
+};
+
+// sun-sat of the current week in the user's time zone, each day with the events on it.
+// used by the "this week" card on the profile
+export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
+  checkDate(now, 'Now');
+  timeZone = pickTimeZone(timeZone);
+
+  const todayParts = getZonedParts(now, timeZone);
+  const today = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day));
+
+  // 8 day starts so the last day has an end too
+  const plainDays = [];
+  const dayStarts = [];
+  for (let i = 0; i < 8; i++) {
+    const plainDay = new Date(today.getTime());
+    plainDay.setUTCDate(today.getUTCDate() - today.getUTCDay() + i);
+    plainDays.push(plainDay);
+    dayStarts.push(startOfDayIn(plainDay, timeZone));
+  }
+
+  const weekEvents = await getCalendarEvents(userId, dayStarts[0], dayStarts[7]);
+  const occurrences = weekEvents.map((event) => ({
+    name: event.name,
+    type: event.type,
+    status: event.status,
+    start: new Date(event.start),
+    end: new Date(event.end)
+  }));
+
+  const week = [];
+  for (let i = 0; i < 7; i++) {
+    const dayStart = dayStarts[i];
+    const dayEnd = dayStarts[i + 1];
+    const dayEvents = occurrences
+      .filter((occurrence) => occurrence.start < dayEnd && occurrence.end > dayStart)
+      .map((occurrence) => ({
+        name: occurrence.name,
+        time: getTimeLabel(occurrence.start, occurrence.end, dayStart, dayEnd, timeZone),
+        typeClass: TYPE_CLASSES[occurrence.type] || 'personal',
+        isTentative: occurrence.status === 'tentative'
+      }));
+    week.push({
+      name: DAY_NAMES[i],
+      date: plainDays[i].getUTCDate(),
+      isToday: plainDays[i].getTime() === today.getTime(),
+      events: dayEvents
+    });
+  }
+  return week;
+};

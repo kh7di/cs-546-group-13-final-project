@@ -314,6 +314,55 @@
   padding: 0.25em;
 }
 
+ul.day-events {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+
+.week-event {
+  display: flex;
+  flex-direction: column;
+  padding: 0.2em 0.4em;
+  border-left: 4px solid #333;
+  border-radius: 4px;
+  background-color: #f2f2f2;
+  font-size: 0.75em;
+  overflow-wrap: anywhere;
+}
+
+.week-event-personal {
+  border-left-color: #2f6fdf;
+  background-color: #e8f0fd;
+}
+
+.week-event-group {
+  border-left-color: #1e7a3c;
+  background-color: #e3f5e8;
+}
+
+.week-event-quick-plan {
+  border-left-color: #8a4fd1;
+  background-color: #f1e9fb;
+}
+
+.week-event-tentative {
+  border-left-style: dashed;
+  background-color: white;
+  outline: 1px dashed #bbb;
+}
+
+.week-event-time {
+  font-weight: 600;
+}
+
+.week-event-tag {
+  font-style: italic;
+  color: #555;
+}
+
 /* stack columns on small screens */
 @media (max-width: 800px) {
   #profile-page {
