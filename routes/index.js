@@ -3,11 +3,13 @@
 import authRoutes from "./authRoutes.js";
 import userRoutes from "./userRoutes.js";
 import groupRoutes from "./groups.js";
+import pollRoutes from "./polls.js";
 
 const configRoutes = (app) => {
   app.use('/', authRoutes);
   app.use('/api/users', userRoutes);
   app.use('/groups', groupRoutes);
+  app.use("/groups", pollRoutes);
   app.use(/(.*)/, (req, res) => {
     return res.status(404).render('error', {
       title: 'Error',
