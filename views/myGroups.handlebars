@@ -1,0 +1,14 @@
+<main>
+  <section class="card">
+    <h1>My Groups</h1>
+    <ul class="group-list">
+      {{#each groups}}
+        <li><a href="/groups/{{_id}}">{{name}}</a></li>
+      {{else}}
+        <li>You haven't joined any groups yet.</li>
+      {{/each}}
+    </ul>
+    <p><a href="/groups/create">Create a group</a></p>
+    <a href="/profile">Back to profile</a>
+  </section>
+</main>

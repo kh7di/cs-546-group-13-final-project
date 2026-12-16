@@ -1,22 +1,22 @@
 import { Router } from "express";
 import * as helpers from "../helpers.js";
 import { getGroups, createGroup } from "../data/groups.js";
-import { requireAuthentication, redirectIfAuthenticated } from "../middleware.js"
+import { getStatuses } from "../data/users.js";
+import { requireAuthentication } from "../middleware.js"
 
 const groupRoutes = Router();
 
 // GET / (/groups)
 groupRoutes.route("/").get(requireAuthentication, async (req, res) => {
-  const myGroups = await getGroups(req.session.user._id);
-  console.log(myGroups);
-  try{
+  try {
+    const myGroups = await getGroups(req.session.user._id);
     return res.render("myGroups", {
-      title: "Calendar Application | My Groups",
-      style: "groups.css",
-      myGroups: myGroups
+      title: "My Groups",
+      style: "profile.css",
+      groups: myGroups
     });
-  } catch(e){
-    return res.status(500).json({error: "My groups file missing."});
+  } catch (e) {
+    return res.status(500).render("error", {message: "Could not load your groups."});
   }
 });
 
@@ -66,5 +66,25 @@ groupRoutes.route("/create")
       })
     }
   });
+
+groupRoutes.get("/:groupId", requireAuthentication, async (req, res) => {
+  try {
+    const myGroups = await getGroups(req.session.user._id);
+    for (let group of myGroups) {
+      if (group._id === req.params.groupId) {
+        const members = await getStatuses(group.memberIds);
+        return res.render("group", {
+          title: group.name,
+          style: "profile.css",
+          group: group,
+          members: members
+        });
+      }
+    }
+    return res.status(404).render("error", {message: "Group not found."});
+  } catch (e) {
+    return res.status(500).render("error", {message: "Could not load this group."});
+  }
+});
 
 export default groupRoutes;

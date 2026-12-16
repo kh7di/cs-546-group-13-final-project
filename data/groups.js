@@ -8,17 +8,36 @@ export const getGroups = async (userId) => {
   const user = await userCollection.findOne({_id: new ObjectId(userId)});
   if(!user) throw `User with id ${userId} cannot be found.`;
 
-  // let userGroups = user.groups;   // just an array of objectids rn
+
   const groupCollection = await groups();
   let userGroupInfo = []
   for (const groupId of user.groups) {
     let groupInfo = await groupCollection.findOne({ _id: groupId });
     if (groupInfo) {
       groupInfo._id = groupInfo._id.toString();
-      userGroupInfo.push(groupInfo);
+      let memberIds = [];
+      for (let member of groupInfo.members) {
+        // Seeded groups store membership records. New groups store just the id.
+        if (member.userId) {
+          memberIds.push(member.userId);
+        } else {
+          memberIds.push(member);
+        }
+      }
+
+      let isMember = false;
+      for (let memberId of memberIds) {
+        if (memberId.toString() === userId) {
+          isMember = true;
+        }
+      }
+      if (isMember) {
+        groupInfo.memberIds = memberIds;
+        userGroupInfo.push(groupInfo);
+      }
     }
   }
-  
+
   return userGroupInfo;
 };
 
