@@ -6,7 +6,8 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "seed": "node ./seed.js"
+    "seed": "node ./seed.js",
+    "test": "node --test tests/planning.test.js"
   },
   "repository": {
     "type": "git",
@@ -20,6 +21,7 @@
     "express-handlebars": "^9.0.6",
     "express-session": "^1.19.0",
     "handlebars": "^4.7.10",
+    "luxon": "^3.7.2",
     "mongodb": "^7.9.1"
   }
 }

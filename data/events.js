@@ -1,3 +1,4 @@
+import {DateTime} from 'luxon';
 import { ObjectId } from 'mongodb';
 import { events, users, groups } from '../config/mongoCollections.js';
 
@@ -18,7 +19,7 @@ const addMonths = (date, months) => {
 // RECURRING EVENTS
 // turns one event document into every occurrence that overlaps the window [from, to).
 // one-time events give back 0 or 1 occurrences. each occurrence keeps the original event's length.
-// NOTE: this steps through time in utc, so a weekly event keeps the same utc time across daylight saving.
+// Legacy series without a zone use UTC. New personal series use their saved time zone.
 export const expandOccurrences = (event, from, to) => {
   const start = new Date(event.start);
   const duration = new Date(event.end).getTime() - start.getTime();
@@ -63,7 +64,19 @@ export const expandOccurrences = (event, from, to) => {
     return true;
   };
 
-  if (recurring.unit === 'day') {
+  // New personal series keep the same local time even when the UTC offset changes.
+  if (recurring.zone) {
+    const first = DateTime.fromJSDate(start, {zone:recurring.zone});
+    const unit = recurring.unit;
+    const earliest = DateTime.fromMillis(earliestMs, {zone:recurring.zone});
+    const index = Math.max(0, Math.floor(earliest.diff(first,unit).as(unit)/frequency)-1);
+    for (let k=index; k<index+MAX_STEPS; k++) {
+      const next = first.plus({[unit]:k*frequency});
+      if (+next > lastStartMs) break;
+      if ((unit === 'month' || unit === 'year') && next.day !== first.day) continue;
+      consider(+next);
+    }
+  } else if (recurring.unit === 'day') {
     const step = frequency * DAY_MS;
     // jump straight to the first occurrence that could reach the window instead of walking from the start
     let k = Math.max(0, Math.floor((earliestMs - start.getTime()) / step));
