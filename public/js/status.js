@@ -41,9 +41,7 @@ if (statusForm) {
     setButtonsDisabled(true);
     try {
       const options = { method: method, headers: { 'Content-Type': 'application/json' } };
-      if (body !== undefined) {
-        options.body = JSON.stringify(body);
-      }
+      if (body !== undefined) options.body = JSON.stringify(body);
       const response = await fetch(url, options);
 
       // a crashed server might not send json back, so don't let parsing blow up

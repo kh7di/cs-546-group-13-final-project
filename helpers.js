@@ -1,5 +1,5 @@
 // lowkey just copied all my helper funcs from lab 10 -khadi
-
+import { ObjectId } from "mongodb";
 
 export const validateFirstName = (firstName) => {
   if(!firstName)
@@ -103,14 +103,16 @@ export const verifyLoginPassword = (password) => {
 
 // used by the status dropdown on the client and the PATCH /api/users/me/status route on the server
 export const validateStatus = (status) => {
-  if (typeof status !== "string") {
-    throw "Status must be a string.";
-  }
+  if(!status)
+    throw "Status must be provided."
+  if(typeof status !== "string")
+    throw "Status must be a string."
 
   status = status.trim().toLowerCase();
-  if (!["free", "busy", "away"].includes(status)) {
-    throw "Status must be free, busy, or away.";
-  }
+  if(status.length === 0)
+    throw "Status must not be empty after trimming."
+  if(!["free", "busy", "away"].includes(status))
+    throw "Status must be free, busy, or away."
 
   return status;
 };
@@ -160,20 +162,16 @@ export const validateGroupDescription = (groupDescription) => {
 };
 
 export const verifyId = (id) => {
-  if (typeof id !== "string") {
+  if(!id)
+    throw "ID must be provided.";
+  if(typeof id !== "string")
     throw "ID must be a string.";
-  }
 
   id = id.trim();
-  if (id.length !== 24) {
-    throw "Invalid MongoDB ID.";
-  }
-
-  for (let character of id.toLowerCase()) {
-    if (!"0123456789abcdef".includes(character)) {
-      throw "Invalid MongoDB ID.";
-    }
-  }
-
+  if(id.length === 0)
+    throw "ID cannot be empty after trimming.";     // cant give bunch of spaces.
+  if(!ObjectId.isValid(id))
+    throw "Invalid MongoDB ID";                // not right mongodb format
+  
   return id;
 };

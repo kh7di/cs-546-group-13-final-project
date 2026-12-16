@@ -6,8 +6,9 @@ export const getGroups = async (userId) => {
   userId = helpers.verifyId(userId);
   const userCollection = await users();
   const user = await userCollection.findOne({_id: new ObjectId(userId)});
-  if(!user) throw `User with id ${userId} cannot be found.`;
-
+  if (!user) {
+    throw `User with id ${userId} cannot be found.`;
+  }
 
   const groupCollection = await groups();
   let userGroupInfo = []
@@ -16,21 +17,18 @@ export const getGroups = async (userId) => {
     if (groupInfo) {
       groupInfo._id = groupInfo._id.toString();
       let memberIds = [];
-      for (let member of groupInfo.members) {
-        // Seeded groups store membership records. New groups store just the id.
-        if (member.userId) {
-          memberIds.push(member.userId);
-        } else {
-          memberIds.push(member);
-        }
-      }
-
       let isMember = false;
-      for (let memberId of memberIds) {
+      for (let member of groupInfo.members) {
+        let memberId = member;
+        if (member.userId) {
+          memberId = member.userId;
+        }
+        memberIds.push(memberId);
         if (memberId.toString() === userId) {
           isMember = true;
         }
       }
+
       if (isMember) {
         groupInfo.memberIds = memberIds;
         userGroupInfo.push(groupInfo);
