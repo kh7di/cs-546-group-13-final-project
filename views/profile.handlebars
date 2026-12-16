@@ -44,10 +44,10 @@
         <ul class="friend-list">
           {{#each friends}}
             <li>
-              <span class="friend-name">
+              <a href="/friends/{{this._id}}" class="friend-name">
                 {{this.firstName}} {{this.lastName}}
                 <span class="muted">@{{this.username}}</span>
-              </span>
+              </a>
               <span class="status status-{{this.status}}">{{this.status}}</span>
             </li>
           {{/each}}
@@ -63,7 +63,18 @@
         <li><span>Incoming</span><span class="count">{{incomingCount}}</span></li>
         <li><span>Outgoing</span><span class="count">{{outgoingCount}}</span></li>
       </ul>
-      {{!-- TODO: accept / decline buttons for incoming requests --}}
+      <form class="planner" data-action="send">
+        <label>Friend’s username <input name="username" required maxlength="15" minlength="5"></label>
+        <button>Send request</button><p role="alert"></p>
+      </form>
+      {{#each requests}}
+        <form class="planner" data-id="{{id}}">
+          <strong>@{{username}}</strong>
+          {{#if incoming}}<button value="accept">Accept</button> <button value="decline">Decline</button>
+          {{else}}Request sent{{/if}}
+          <p role="alert"></p>
+        </form>
+      {{/each}}
     </section>
 
     <section class="card">
@@ -114,9 +125,16 @@
     </section>
 
     <section class="card">
-      <h2>Upcoming Events</h2>
-      {{!-- TODO: upcoming events (group + personal), with accept/decline --}}
-      <p class="placeholder">Upcoming events go here.</p>
+      <h2>Quick planning invitations</h2>
+      {{#each plans}}
+        <form class="planner" data-id="{{id}}">
+          <strong>{{name}} with @{{username}}</strong>
+          <p data-start="{{start}}" data-end="{{end}}"></p>
+          {{#if incoming}}<button value="join">Accept</button> <button value="pass">Decline</button>
+          {{else}}Awaiting reply{{/if}}
+          <p role="alert"></p>
+        </form>
+      {{else}}<p>No pending invitations.</p>{{/each}}
     </section>
   </div>
 </main>
