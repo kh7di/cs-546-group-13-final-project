@@ -88,7 +88,6 @@
         <h2>This Week</h2>
         <a href="/calendar" class="expand-link" aria-label="Expand to full calendar"><span aria-hidden="true">&#x2922;</span> Expand</a>
       </div>
-      {{!-- TODO: fill each day with the user's events --}}
       <div class="week-grid">
         {{#each weekDays}}
           <div class="day{{#if this.isToday}} today{{/if}}">
@@ -96,7 +95,19 @@
               <span>{{this.name}}</span>
               <span class="day-number">{{this.date}}</span>
             </div>
-            <div class="day-events"></div>
+            {{#if this.events.length}}
+              <ul class="day-events">
+                {{#each this.events}}
+                  <li class="week-event week-event-{{this.typeClass}}{{#if this.isTentative}} week-event-tentative{{/if}}">
+                    <span class="week-event-time">{{this.time}}</span>
+                    <span class="week-event-name">{{this.name}}</span>
+                    {{#if this.isTentative}}<span class="week-event-tag">Tentative</span>{{/if}}
+                  </li>
+                {{/each}}
+              </ul>
+            {{else}}
+              <div class="day-events"></div>
+            {{/if}}
           </div>
         {{/each}}
       </div>

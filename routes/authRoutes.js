@@ -3,6 +3,7 @@ import * as helpers from "../helpers.js";
 import { createUser, authenticateUser, getFriendStatuses } from "../data/users.js";
 import { requireAuthentication, redirectIfAuthenticated } from "../middleware.js"
 import { getGroups } from "../data/groups.js"
+import { getWeekSchedule } from "../data/events.js";
 // plan:
 // GET homepage, signup page, login page, sign out page
 // POST signup page, login page
@@ -119,35 +120,6 @@ authRoutes.route("/login")
     }
   });
 
-// builds sun-sat for the current week so the profile calendar has real dates.
-// uses the user's time zone if it's a valid one, otherwise falls back to the server's.
-const getCurrentWeek = (timeZone) => {
-  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  let todayString;
-  try{
-    // en-CA formats as YYYY-MM-DD
-    todayString = new Intl.DateTimeFormat("en-CA", { timeZone: timeZone || undefined }).format(new Date());
-  } catch(e){
-    todayString = new Intl.DateTimeFormat("en-CA").format(new Date());
-  }
-
-  const today = new Date(`${todayString}T00:00:00.000Z`);
-  const sunday = new Date(today);
-  sunday.setUTCDate(today.getUTCDate() - today.getUTCDay());
-
-  const week = [];
-  for(let i = 0; i < 7; i++){
-    const day = new Date(sunday);
-    day.setUTCDate(sunday.getUTCDate() + i);
-    week.push({
-      name: dayNames[i],
-      date: day.getUTCDate(),
-      isToday: day.getTime() === today.getTime()
-    });
-  }
-  return week;
-};
-
 // GET /profile
 authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
   // you can only run this if youre signed in. everyone else gets the 403 forbidden page.
@@ -161,6 +133,17 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
     return res.status(500).render("error", {
       title: "Error",
       message: "Could not load your friends. Please try again later."
+    });
+  }
+
+  // sun-sat in the user's time zone, each day with its events (same events as the full calendar)
+  let weekDays = [];
+  try{
+    weekDays = await getWeekSchedule(account._id, account.timeZone);
+  } catch(e){
+    return res.status(500).render("error", {
+      title: "Error",
+      message: "Could not load your events for this week. Please try again later."
     });
   }
 
@@ -187,7 +170,7 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
       groupCount: (account.groups || []).length,
       incomingCount: friendRequests.filter((request) => request.direction === "incoming").length,
       outgoingCount: friendRequests.filter((request) => request.direction === "outgoing").length,
-      weekDays: getCurrentWeek(account.timeZone)
+      weekDays: weekDays
     });
   } catch(e){
     return res.status(500).render("error", {
