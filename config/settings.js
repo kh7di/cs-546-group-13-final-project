@@ -1,4 +1,4 @@
 export const mongoConfig = {
-  serverUrl: 'mongodb://localhost:27017/',
+  serverUrl: process.env.CALENDAR_MONGO || 'mongodb://localhost:27017/',
   database: 'Group_13_DB'
 };

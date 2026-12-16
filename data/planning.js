@@ -1,0 +1,179 @@
+import { ObjectId } from 'mongodb';
+import { users, events } from '../config/mongoCollections.js';
+import { checkId, checkPlan } from '../public/js/planChecks.js';
+import { expandOccurrences, getCalendarEvents } from './events.js';
+
+const objectId = (id) => new ObjectId(checkId(id));
+
+export async function inbox(userId) {
+  const id = objectId(userId);
+  const people = await users();
+  const user = await people.findOne({ _id: id });
+  if (!user) throw 'Account not found.';
+  const plans = await (
+    await events()
+  )
+    .find({
+      type: 'quick_planning',
+      participants: id,
+      end: { $gt: new Date() },
+      status: 'tentative'
+    })
+    .sort({ start: 1 })
+    .toArray();
+  const requests = user.friendRequests || [];
+  const ids = requests.map((r) => r.userId).concat(plans.flatMap((p) => p.participants));
+  const names = await people
+    .find({ _id: { $in: ids } })
+    .project({ username: 1 })
+    .toArray();
+  const name = (key) => names.find((u) => u._id.equals(key))?.username;
+  return {
+    requests: requests.map((r) => ({
+      id: String(r.userId),
+      username: name(r.userId),
+      incoming: r.direction === 'incoming'
+    })),
+    plans: plans.map((p) => ({
+      id: String(p._id),
+      name: p.name,
+      start: p.start,
+      end: p.end,
+      incoming: !id.equals(p.creatorId),
+      username: name(p.participants.find((x) => !id.equals(x)))
+    }))
+  };
+}
+
+async function friend(userId, id) {
+  const me = objectId(userId);
+  const other = objectId(id);
+  const people = await users();
+  if (me.equals(other) || !(await people.findOne({ _id: me, friends: other })))
+    throw 'Friends only.';
+  const person = await people.findOne(
+    { _id: other, friends: me },
+    { projection: { username: 1, firstName: 1, lastName: 1, status: 1 } }
+  );
+  if (!person) throw 'Friends only.';
+  return person;
+}
+
+export async function profile(userId, id) {
+  const person = await friend(userId, id);
+  const now = new Date();
+  const schedule = await getCalendarEvents(id, now, new Date(+now + 14 * 86400000));
+  return { ...person, id, busy: schedule.map(({ start, end }) => ({ start, end })) };
+}
+
+async function request(me, form) {
+  const people = await users();
+  const send = form.action === 'send';
+  const target = await people.findOne(
+    send ? { username: form.username } : { _id: objectId(form.id) }
+  );
+  if (!target) throw 'User not found.';
+  const other = target._id;
+  if (me.equals(other)) throw 'You cannot add yourself.';
+  const requestId = new ObjectId();
+  // Update the lower ID first so simultaneous requests compete for the same record.
+  const pair = [me, other].sort((a, b) => String(a).localeCompare(String(b)));
+  const accept = form.action === 'accept';
+  async function update(id) {
+    const self = id.equals(me);
+    const userId = self ? other : me;
+    const direction = self === send ? 'outgoing' : 'incoming';
+    const filter = { _id: id, friends: { $ne: userId } };
+    let change;
+    if (send) {
+      filter['friendRequests.userId'] = { $ne: userId };
+      change = { $push: { friendRequests: { _id: requestId, userId, direction } } };
+    } else {
+      filter.friendRequests = { $elemMatch: { userId, direction } };
+      change = { $pull: { friendRequests: { userId, direction } } };
+      if (accept) change.$addToSet = { friends: userId };
+    }
+    const before = await people.findOneAndUpdate(filter, change);
+    if (!before) throw 'Already friends, request pending or request no longer available.';
+    return before;
+  }
+  const first = await update(pair[0]);
+  try {
+    await update(pair[1]);
+  } catch (error) {
+    const undo = send
+      ? { $pull: { friendRequests: { _id: requestId } } }
+      : {
+          $addToSet: { friendRequests: first.friendRequests.find((r) => pair[1].equals(r.userId)) }
+        };
+    if (accept) undo.$pull = { friends: pair[1] };
+    await people.updateOne({ _id: pair[0] }, undo);
+    throw error;
+  }
+}
+
+export async function savePlan(userId, input) {
+  const me = objectId(userId);
+  const form = checkPlan(input);
+  const { action, id, event, scope, start } = form;
+  if (['send', 'accept', 'decline'].includes(action)) return request(me, form);
+  const calendar = await events();
+  if (event) {
+    const invite = action === 'invite';
+    if (invite) await friend(userId, id);
+    const participants = invite ? [me, objectId(id)] : [me];
+    await calendar.insertOne({
+      ...event,
+      creatorId: me,
+      participants,
+      groupId: null,
+      type: invite ? 'quick_planning' : 'personal',
+      status: invite ? 'tentative' : 'confirmed',
+      minAccept: participants.length,
+      numAccept: 1,
+      accepted: [me],
+      declined: []
+    });
+    return;
+  }
+  const _id = objectId(id);
+  if (action === 'remove') {
+    const filter = { _id, type: 'personal', creatorId: me };
+    const original = await calendar.findOne(filter);
+    if (
+      !original ||
+      !expandOccurrences(original, start, new Date(+start + 1)).some((o) => +o.start === +start)
+    )
+      throw 'Occurrence not found.';
+    if (
+      !original.recurring ||
+      scope === 'all' ||
+      (scope === 'future' && +start === +original.start)
+    )
+      await calendar.deleteOne(filter);
+    else if (scope === 'one')
+      await calendar.updateOne(filter, { $addToSet: { 'recurring.exceptions': start } });
+    else
+      await calendar.updateOne(
+        { ...filter, $or: [{ 'recurring.until': null }, { 'recurring.until': { $gte: start } }] },
+        { $set: { 'recurring.until': new Date(+start - 1) } }
+      );
+    return;
+  }
+  const join = action === 'join';
+  const result = await calendar.updateOne(
+    {
+      _id,
+      type: 'quick_planning',
+      status: 'tentative',
+      creatorId: { $ne: me },
+      participants: me,
+      end: { $gt: new Date() }
+    },
+    {
+      $set: { status: join ? 'confirmed' : 'cancelled', numAccept: join ? 2 : 1 },
+      $addToSet: { [join ? 'accepted' : 'declined']: me }
+    }
+  );
+  if (!result.modifiedCount) throw 'Invitation unavailable or already answered.';
+}
