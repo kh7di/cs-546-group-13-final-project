@@ -1,3 +1,4 @@
+import {inbox} from '../data/planning.js';
 import { Router } from "express";
 import * as helpers from "../helpers.js";
 import { createUser, authenticateUser, getFriendStatuses } from "../data/users.js";
@@ -148,7 +149,8 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
   }
 
   try{
-    const friendRequests = account.friendRequests || [];
+    const {requests,plans} = await inbox(account._id);
+    const groups = await getGroups(account._id);
     const status = account.status || "free";
     return res.render("profile", {
       title: "Calendar App | Profile",
@@ -163,13 +165,13 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
       statusFree: status === "free",
       statusBusy: status === "busy",
       statusAway: status === "away",
-      friends: friends,
+      requests, plans, friends,
       hasFriends: friends.length > 0,
-      friendCount: (account.friends || []).length,
-      groups: await getGroups(account._id),
-      groupCount: (account.groups || []).length,
-      incomingCount: friendRequests.filter((request) => request.direction === "incoming").length,
-      outgoingCount: friendRequests.filter((request) => request.direction === "outgoing").length,
+      friendCount: friends.length,
+      groups,
+      groupCount: groups.length,
+      incomingCount: requests.filter(request => request.incoming).length,
+      outgoingCount: requests.filter(request => !request.incoming).length,
       weekDays: weekDays
     });
   } catch(e){

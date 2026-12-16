@@ -349,13 +349,21 @@ const main = async () => {
       status: "tentative"
     }
   ];
+  const tomorrow = new Date();
+  tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+  tomorrow.setUTCHours(17,0,0,0);
+  const lunch = eventData.find(event => event.type === 'quick_planning');
+  lunch.start = tomorrow;
+  lunch.end = new Date(+tomorrow+3600000);
+  lunch.accepted = [khadiId];
+  lunch.declined = [];
   const insertUsers = await usersCollection.insertMany(userData);
   if (!insertUsers.acknowledged || insertUsers.insertedCount !== userData.length) throw 'Could not seed users';
-  console.log(`Done seeding database with ${userData.length} rooms`);
+  console.log(`Done seeding database with ${userData.length} users`);
 
   const insertGroups = await groupCollection.insertMany(groupData);
   if (!insertGroups.acknowledged || insertGroups.insertedCount !== groupData.length) throw 'Could not seed groups';
-  console.log(`Done seeding database with ${groupData.length} rooms`);
+  console.log(`Done seeding database with ${groupData.length} groups`);
 
   const insertEvents = await eventCollection.insertMany(eventData);
   if (!insertEvents.acknowledged || insertEvents.insertedCount !== eventData.length) throw 'Could not seed events';
@@ -364,6 +372,7 @@ const main = async () => {
 };
 
 main().catch(async (e) => {
+  process.exitCode = 1;
   console.log(e);
   try { await closeConnection(); } catch (err) {}
 });

@@ -151,6 +151,8 @@ if (page) {
   const savedView = window.localStorage.getItem('calendarView');
   let view = savedView === 'week' ? 'week' : 'month';
   let anchor = todayIn(timeZone);
+  const day = new URLSearchParams(location.search).get("day");
+  if (day && /^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(day) && !isNaN(Date.parse(day))) anchor = new Date(day);
   // clicking next quickly can send two requests, only the newest one is allowed to draw
   let latestRequest = 0;
 
@@ -186,6 +188,23 @@ if (page) {
       if (occurrence.isRecurring) details.push('Repeats');
       chip.appendChild(makeElement('span', 'event-meta', details.join(' · ')));
       if (occurrence.location) chip.appendChild(makeElement('span', 'event-meta', occurrence.location));
+    }
+    if (occurrence.type === 'personal') {
+      const remove = makeElement('button','remove-event','Remove');
+      remove.type = 'button';
+      remove.setAttribute('aria-label','Remove ' + occurrence.name);
+      remove.addEventListener('click', () => {
+        const dialog = document.querySelector('#remove-dialog');
+        const form = dialog.querySelector('.planner');
+        form.dataset.id = occurrence.id;
+        form.dataset.start = occurrence.start.toISOString();
+        form.elements.scope.value = 'one';
+        form.elements.scope.parentElement.hidden = !occurrence.isRecurring;
+        form.querySelector('.summary').textContent = occurrence.name + ' · ' + occurrence.start.toLocaleString([], {timeZone});
+        form.querySelector('[role=alert]').textContent = '';
+        dialog.showModal();
+      });
+      chip.appendChild(remove);
     }
     return chip;
   };

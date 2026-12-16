@@ -12,6 +12,27 @@
   <div class="calendar-toolbar">
     <div>
       <h1>Calendar</h1>
+      <button class="plan-button" id="add-event">Add personal event</button>
+      <dialog id="event-dialog" aria-labelledby="event-title">
+        <form method="dialog"><button>Close</button></form>
+        <h2 id="event-title">Personal event</h2>
+        {{> plan}}
+      </dialog>
+      <dialog id="remove-dialog" aria-labelledby="remove-title">
+        <form method="dialog"><button>Cancel</button></form>
+        <h2 id="remove-title">Remove event</h2>
+        <form class="planner" data-action="remove">
+          <p class="summary"></p>
+          <label>Remove
+            <select name="scope">
+              <option value="one">Only this occurrence</option>
+              <option value="future">This and all future occurrences</option>
+              <option value="all">All occurrences</option>
+            </select>
+          </label>
+          <button>Confirm removal</button><p role="alert"></p>
+        </form>
+      </dialog>
       <h2 id="calendar-title" aria-live="polite">&nbsp;</h2>
     </div>
 
