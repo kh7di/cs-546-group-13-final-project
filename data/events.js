@@ -1,5 +1,5 @@
 import { ObjectId } from 'mongodb';
-import { events } from '../config/mongoCollections.js';
+import { events, users, groups } from '../config/mongoCollections.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -105,44 +105,58 @@ export const expandOccurrences = (event, from, to) => {
   return occurrences;
 };
 
-// true if the user has an event going on at that exact moment.
-// personal events count unless they're cancelled. group and quick planning events only count once
-// they're confirmed, since a tentative one might never happen.
-export const isUserBusyAt = async (userId, groupIds, time) => {
+// throws if the user id or any group id isn't a 24 character hex string, otherwise returns the trimmed user id
+const checkIds = (userId, groupIds) => {
   if (typeof userId !== 'string' || userId.trim().length !== 24 || !ObjectId.isValid(userId.trim())) {
     throw 'User id is not valid.';
   }
-  userId = userId.trim();
   if (!Array.isArray(groupIds)) throw 'Group ids must be an array.';
   for (const groupId of groupIds) {
     if (typeof groupId !== 'string' || groupId.length !== 24 || !ObjectId.isValid(groupId)) {
       throw 'Group id is not valid.';
     }
   }
-  if (!(time instanceof Date) || isNaN(time.getTime())) throw 'Time must be a valid date.';
+  return userId.trim();
+};
 
+const checkDate = (date, varName) => {
+  if (!(date instanceof Date) || isNaN(date.getTime())) throw `${varName} must be a valid date.`;
+};
+
+// the mongo filter for "events on this user's calendar": their personal events, quick plans they're in,
+// and events of every group they're in. cancelled ones never count.
+// confirmedOnly leaves out tentative group/quick plan events (the status reset uses that, a tentative one might never happen)
+const userEventsFilter = (userId, groupIds, confirmedOnly) => {
   // the seed saves ids as ObjectIds and the proposal says strings, so match either one
   const bothForms = (id) => [id, ObjectId.createFromHexString(id)];
   const userIds = bothForms(userId);
   const groupIdForms = groupIds.flatMap(bothForms);
+  const sharedStatus = confirmedOnly ? 'confirmed' : { $ne: 'cancelled' };
+
+  return {
+    $or: [
+      {
+        type: 'personal',
+        status: { $ne: 'cancelled' },
+        $or: [{ creatorId: { $in: userIds } }, { participants: { $in: userIds } }]
+      },
+      { type: 'quick_planning', status: sharedStatus, participants: { $in: userIds } },
+      { type: 'group', status: sharedStatus, groupId: { $in: groupIdForms } }
+    ]
+  };
+};
+
+// true if the user has a confirmed event going on at that exact moment (personal events count unless cancelled)
+export const isUserBusyAt = async (userId, groupIds, time) => {
+  userId = checkIds(userId, groupIds);
+  checkDate(time, 'Time');
 
   let candidates = undefined;
   try {
     const eventCollection = await events();
     // an event (or a whole recurring series) that starts later can't be happening now
     candidates = await eventCollection
-      .find({
-        start: { $lte: time },
-        $or: [
-          {
-            type: 'personal',
-            status: { $ne: 'cancelled' },
-            $or: [{ creatorId: { $in: userIds } }, { participants: { $in: userIds } }]
-          },
-          { type: 'quick_planning', status: 'confirmed', participants: { $in: userIds } },
-          { type: 'group', status: 'confirmed', groupId: { $in: groupIdForms } }
-        ]
-      })
+      .find({ start: { $lte: time }, ...userEventsFilter(userId, groupIds, true) })
       .toArray();
   } catch (e) {
     throw new Error('Could not load your events');
@@ -151,4 +165,80 @@ export const isUserBusyAt = async (userId, groupIds, time) => {
   // a 1ms window is "right now"
   const momentEnd = new Date(time.getTime() + 1);
   return candidates.some((event) => expandOccurrences(event, time, momentEnd).length > 0);
+};
+
+// every occurrence on the user's calendar inside [from, to), sorted by start time. used by the calendar page.
+// only the user's own events come back, never anyone else's personal events.
+export const getCalendarEvents = async (userId, from, to) => {
+  userId = checkIds(userId, []);
+  checkDate(from, 'From');
+  checkDate(to, 'To');
+  if (to.getTime() <= from.getTime()) throw 'The end of the range must be after the start.';
+
+  let user = undefined;
+  try {
+    const userCollection = await users();
+    user = await userCollection.findOne(
+      { _id: ObjectId.createFromHexString(userId) },
+      { projection: { groups: 1 } }
+    );
+  } catch (e) {
+    throw new Error('Could not load your account');
+  }
+  if (user === null) throw 'No user with that id.';
+
+  // group events are stored on the event, not the user, so the user's groups are needed to find them
+  const groupIds = (user.groups || []).map((id) => id.toString());
+
+  let candidates = undefined;
+  let groupNames = {};
+  try {
+    const eventCollection = await events();
+    candidates = await eventCollection
+      .find({
+        start: { $lt: to },
+        $and: [
+          userEventsFilter(userId, groupIds, false),
+          // one-time events that already ended can be skipped here, recurring ones get checked below
+          { $or: [{ recurring: { $ne: null } }, { end: { $gt: from } }] }
+        ]
+      })
+      .toArray();
+
+    if (groupIds.length > 0) {
+      const groupCollection = await groups();
+      const userGroups = await groupCollection
+        .find(
+          { _id: { $in: groupIds.map((id) => ObjectId.createFromHexString(id)) } },
+          { projection: { name: 1 } }
+        )
+        .toArray();
+      for (const group of userGroups) {
+        groupNames[group._id.toString()] = group.name;
+      }
+    }
+  } catch (e) {
+    throw new Error('Could not load your events');
+  }
+
+  const calendarEvents = [];
+  for (const event of candidates) {
+    for (const occurrence of expandOccurrences(event, from, to)) {
+      calendarEvents.push({
+        id: event._id.toString(),
+        name: event.name,
+        description: event.description || '',
+        location: event.location || '',
+        type: event.type,
+        status: event.status,
+        groupName: event.groupId ? groupNames[event.groupId.toString()] || '' : '',
+        isRecurring: Boolean(event.recurring),
+        start: occurrence.start.toISOString(),
+        end: occurrence.end.toISOString()
+      });
+    }
+  }
+
+  calendarEvents.sort((a, b) => a.start.localeCompare(b.start));
+  return calendarEvents;
 };
