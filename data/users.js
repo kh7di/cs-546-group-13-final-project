@@ -135,21 +135,26 @@ export const getFriendStatuses = async (userId) => {
 
   // the seed stores friend ids as ObjectIds and the proposal says strings. toString() works for both.
   const friendIds = (user.friends || []).map((id) => ObjectId.createFromHexString(id.toString()));
-  if(friendIds.length === 0) return [];
+  return await getStatuses(friendIds);
+};
 
-  const friends = await usersCollection
+export const getStatuses = async (userIds) => {
+  const usersCollection = await users();
+
+  const people = await usersCollection
     .find(
-      { _id: { $in: friendIds } },
+      { _id: { $in: userIds } },
       { projection: { firstName: 1, lastName: 1, username: 1, status: 1 } }
     )
     .sort({ firstName: 1 })
     .toArray();
 
-  return friends.map((friend) => ({
-    _id: friend._id.toString(),
-    firstName: friend.firstName,
-    lastName: friend.lastName,
-    username: friend.username,
-    status: friend.status || "free"
-  }));
+  for (let person of people) {
+    person._id = person._id.toString();
+    if (!person.status) {
+      person.status = "free";
+    }
+  }
+
+  return people;
 };
