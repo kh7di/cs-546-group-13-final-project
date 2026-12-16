@@ -23,7 +23,7 @@ export function checkPlan(input) {
     return { action, username: username.trim().toLowerCase() };
   }
   if (action !== 'personal') checkId(id);
-  if (['accept', 'decline', 'join', 'pass'].includes(action)) return { action, id };
+  if (['accept', 'decline', 'join', 'pass', 'maybe'].includes(action)) return { action, id };
   if (action === 'remove') {
     if (!['one', 'future', 'all'].includes(scope)) throw 'Choose what to remove.';
     return { action, id, scope, start: date(start) };

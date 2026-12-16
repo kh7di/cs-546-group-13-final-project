@@ -213,6 +213,16 @@ button.cell-date:hover {
   white-space: nowrap;
 }
 
+/* start and end times can be wider than a month cell, so the time wraps and the name drops to the next line */
+.calendar-month .event-chip {
+  flex-wrap: wrap;
+}
+
+.calendar-month .event-time {
+  white-space: normal;
+  flex-shrink: 1;
+}
+
 .calendar-month .event-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -239,6 +249,11 @@ button.cell-date:hover {
   outline: 1px dashed #bbb;
 }
 
+/* tentative events stack time, name and the "Tentative" tag on their own lines, same as the profile's week card */
+.calendar-month .event-status-tentative {
+  flex-direction: column;
+}
+
 .event-time {
   font-weight: 600;
   flex-shrink: 0;
@@ -248,8 +263,8 @@ button.cell-date:hover {
   font-weight: 500;
 }
 
+/* same size as the rest of the event, like the profile's tag */
 .event-tag {
-  font-size: 0.85em;
   font-style: italic;
   color: #555;
 }

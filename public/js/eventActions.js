@@ -33,6 +33,8 @@ export const openEditDialog = (occurrence, timeZone) => {
   form.elements.start.value = toLocalInput(new Date(series.start), timeZone);
   form.elements.end.value = toLocalInput(new Date(series.end), timeZone);
   form.elements.unit.value = series.unit;
+  // quick plans can't repeat, so the repeat choice is hidden for them
+  form.elements.unit.parentElement.hidden = occurrence.type === 'quick_planning';
   form.elements.frequency.value = String(series.frequency);
   // planning.js sends the exact saved time back if this date isn't changed
   form.dataset.until = series.until;
@@ -61,7 +63,53 @@ export const openRemoveDialog = (occurrence, timeZone) => {
   dialog.showModal();
 };
 
+// accept ("join"), decline ("pass") or go back to tentative ("maybe") on a quick plan invitation,
+// same request the profile's invitations list sends.
+// errors show up under the buttons, so they work the same on both pages
+export const respondToInvite = async (button, onDone) => {
+  const row = button.closest('.event-actions');
+  const buttons = row.querySelectorAll('button');
+  let message = row.nextElementSibling;
+  if (!message || !message.classList.contains('event-action-error')) {
+    message = document.createElement('p');
+    message.className = 'event-action-error';
+    message.setAttribute('role', 'alert');
+    row.after(message);
+  }
+  message.textContent = '';
+  buttons.forEach((b) => (b.disabled = true));
+
+  let error = undefined;
+  try {
+    const response = await fetch('/api/planning', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: button.dataset.respond, id: button.dataset.id })
+    });
+    // a crashed server might not send json back
+    let data = {};
+    try {
+      data = await response.json();
+    } catch (e) {}
+    if (!response.ok) error = data.error || 'Could not save your answer. Please try again.';
+  } catch (e) {
+    error = 'Could not reach the server. Please try again.';
+  }
+
+  if (error) {
+    message.textContent = error;
+    buttons.forEach((b) => (b.disabled = false));
+    return;
+  }
+  onDone();
+};
+
 // the profile's week card is drawn by the server, so each button carries its event as json in data-event
+// accepting or declining changes the invitations list on the profile too, so the whole page reloads
+for (const button of document.querySelectorAll('.week-event [data-respond]')) {
+  button.addEventListener('click', () => respondToInvite(button, () => location.reload()));
+}
+
 const weekButtons = document.querySelectorAll('.week-event [data-event]');
 if (weekButtons.length > 0) {
   // same zone choice as planning.js: the profile's zone if it's real, otherwise the browser's

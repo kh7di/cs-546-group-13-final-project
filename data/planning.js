@@ -112,11 +112,29 @@ async function request(me, form) {
   }
 }
 
-// Edits change the whole series. Only the creator can edit, and only personal events.
-async function editPersonal(calendar, me, id, event) {
-  const filter = { _id: objectId(id), type: 'personal', creatorId: me };
+// Only the creator can edit or remove: their personal events, and plans still waiting on answers.
+// The seed stores creatorId as an ObjectId, so match either form. $and keeps the remove's own $or from replacing this one.
+function ownedFilter(id, me) {
+  return {
+    _id: objectId(id),
+    creatorId: { $in: [me, String(me)] },
+    $and: [{ $or: [{ type: 'personal' }, { status: 'tentative' }] }]
+  };
+}
+
+// Edits change the whole series.
+async function editEvent(calendar, me, id, event) {
+  const filter = ownedFilter(id, me);
   const original = await calendar.findOne(filter);
   if (!original) throw 'Event not found.';
+  const moved = +original.start !== +event.start || +original.end !== +event.end;
+  if (original.type === 'quick_planning') {
+    if (event.recurring) throw 'Quick plans cannot repeat.';
+    if (moved && event.start <= new Date()) throw 'Choose a future time.';
+  }
+  // A new time has to be agreed to again, so only the creator's own yes is kept.
+  if (original.type !== 'personal' && moved)
+    Object.assign(event, { accepted: [me], declined: [], numAccept: 1 });
   const before = original.recurring;
   const after = event.recurring;
   if (before && after && before.unit === after.unit) {
@@ -139,7 +157,7 @@ export async function savePlan(userId, input) {
   const { action, id, event, scope, start } = form;
   if (['send', 'accept', 'decline'].includes(action)) return request(me, form);
   const calendar = await events();
-  if (action === 'edit') return editPersonal(calendar, me, id, event);
+  if (action === 'edit') return editEvent(calendar, me, id, event);
   if (event) {
     const invite = action === 'invite';
     if (invite) await friend(userId, id);
@@ -160,7 +178,7 @@ export async function savePlan(userId, input) {
   }
   const _id = objectId(id);
   if (action === 'remove') {
-    const filter = { _id, type: 'personal', creatorId: me };
+    const filter = ownedFilter(id, me);
     const original = await calendar.findOne(filter);
     if (
       !original ||
@@ -182,20 +200,37 @@ export async function savePlan(userId, input) {
       );
     return;
   }
-  const join = action === 'join';
+  // join accepts, pass declines (even after accepting), maybe takes an accept back to tentative
+  const answers = {
+    join: {
+      from: 'tentative',
+      change: { $set: { status: 'confirmed', numAccept: 2 }, $addToSet: { accepted: me } }
+    },
+    pass: {
+      from: { $in: ['tentative', 'confirmed'] },
+      change: {
+        $set: { status: 'cancelled', numAccept: 1 },
+        $addToSet: { declined: me },
+        $pull: { accepted: me }
+      }
+    },
+    maybe: {
+      from: 'confirmed',
+      change: { $set: { status: 'tentative', numAccept: 1 }, $pull: { accepted: me } }
+    }
+  };
+  const answer = answers[action];
+  if (!answer) throw 'Invalid action.';
   const result = await calendar.updateOne(
     {
       _id,
       type: 'quick_planning',
-      status: 'tentative',
+      status: answer.from,
       creatorId: { $ne: me },
       participants: me,
       end: { $gt: new Date() }
     },
-    {
-      $set: { status: join ? 'confirmed' : 'cancelled', numAccept: join ? 2 : 1 },
-      $addToSet: { [join ? 'accepted' : 'declined']: me }
-    }
+    answer.change
   );
   if (!result.modifiedCount) throw 'Invitation unavailable or already answered.';
 }
