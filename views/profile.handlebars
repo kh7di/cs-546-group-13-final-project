@@ -113,6 +113,12 @@
                     <span class="week-event-time">{{this.time}}</span>
                     <span class="week-event-name">{{this.name}}</span>
                     {{#if this.isTentative}}<span class="week-event-tag">Tentative</span>{{/if}}
+                    {{#if this.eventData}}
+                      <div class="event-actions">
+                        <button type="button" class="edit-event" data-event="{{this.eventData}}" aria-label="Edit {{this.name}}">Edit</button>
+                        <button type="button" class="remove-event" data-event="{{this.eventData}}" aria-label="Remove {{this.name}}">Remove</button>
+                      </div>
+                    {{/if}}
                   </li>
                 {{/each}}
               </ul>
@@ -122,6 +128,7 @@
           </div>
         {{/each}}
       </div>
+      {{> eventDialogs}}
     </section>
 
     <section class="card">
@@ -140,3 +147,4 @@
 </main>
 
 <script type="module" src="/js/status.js"></script>
+<script type="module" src="/js/eventActions.js"></script>

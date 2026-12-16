@@ -9,7 +9,8 @@
   gap: 2rem;
 }
 .plan-grid section,
-#calendar-page dialog {
+#calendar-page dialog,
+.event-dialog {
   background: white;
   color: #182642;
   border-radius: 1rem;
@@ -71,7 +72,8 @@ dialog button {
 .planner button:disabled {
   opacity: 0.65;
 }
-#calendar-page dialog {
+#calendar-page dialog,
+.event-dialog {
   margin: auto;
   width: min(28rem, 90vw);
   max-height: 85vh;
@@ -83,7 +85,24 @@ dialog::backdrop {
 dialog form[method] {
   text-align: right;
 }
-.event-chip .remove-event {
+.event-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+.event-actions button {
+  flex: 1;
+  min-width: 0;
+}
+.event-actions .edit-event {
+  color: #29499b;
+  background: white;
+  font-size: 0.78rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+.event-actions .remove-event {
   color: #792235;
   background: white;
   font-size: 0.78rem;
@@ -93,6 +112,7 @@ dialog form[method] {
   cursor: pointer;
 }
 .planner :focus-visible,
+.edit-event:focus-visible,
 .remove-event:focus-visible {
   outline: 3px solid #1464ab;
   outline-offset: 2px;

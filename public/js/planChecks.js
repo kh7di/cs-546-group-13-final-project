@@ -28,7 +28,7 @@ export function checkPlan(input) {
     if (!['one', 'future', 'all'].includes(scope)) throw 'Choose what to remove.';
     return { action, id, scope, start: date(start) };
   }
-  if (!['personal', 'invite'].includes(action)) throw 'Invalid action.';
+  if (!['personal', 'invite', 'edit'].includes(action)) throw 'Invalid action.';
   const event = { start: date(start), end: date(end), recurring: null };
   if (event.end <= event.start) throw 'End must be after start.';
   for (const key of ['name', 'location', 'description']) {
@@ -41,7 +41,7 @@ export function checkPlan(input) {
   if (!event.name) throw 'Enter an event name.';
   if (action === 'invite' && event.start <= new Date()) throw 'Choose a future time.';
   if (unit !== '') {
-    if (action !== 'personal' || !['day', 'week', 'month', 'year'].includes(unit))
+    if (action === 'invite' || !['day', 'week', 'month', 'year'].includes(unit))
       throw 'Invalid repeat option.';
     if (typeof frequency !== 'string' || !/^([1-9]|[1-9]\d)$/.test(frequency))
       throw 'Repeat every 1 to 99 units.';

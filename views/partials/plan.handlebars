@@ -1,5 +1,6 @@
-<form class="planner" data-action="{{#if id}}invite{{else}}personal{{/if}}" data-id="{{id}}">
+<form class="planner" data-action="{{#if edit}}edit{{else if id}}invite{{else}}personal{{/if}}" data-id="{{id}}">
   <p>Times in <strong class="zone"></strong></p>
+  {{#if edit}}<p class="series-note" hidden>Changes apply to every occurrence of this repeating event.</p>{{/if}}
   <label>Event name <input name="name" required maxlength="100"></label>
   <label>Location (optional) <input name="location" maxlength="100"></label>
   <label>Description (optional) <textarea name="description" maxlength="500"></textarea></label>

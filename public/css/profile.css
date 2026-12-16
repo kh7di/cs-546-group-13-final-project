@@ -325,6 +325,7 @@ ul.day-events {
 .week-event {
   display: flex;
   flex-direction: column;
+  gap: 0.28rem;
   padding: 0.2em 0.4em;
   border-left: 4px solid #333;
   border-radius: 4px;
