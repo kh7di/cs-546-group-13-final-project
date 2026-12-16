@@ -1,69 +1,64 @@
-#  CS 546-WS Group 13 Final Project (F26)
+#  Overlap - CS546 Group 13 F26
 ## Group Members
 - Khadijatu Dabo
 - Aarnav Hariramani
 - Dheeresha Parmar
 - Kazi Tishan
 
-## Local setup
+## Project Description
+Overlap is a web application designed for students with busy schedules who want an easier way to coordinate plans with others. Users can manage their personal schedules, connect with friends, create groups, view shared availability, and find times when everyone is free. 
 
-[Team repository](https://github.com/kh7di/cs-546-group-13-final-project)
+Instead of switching between personal calendars, group chats, and separate scheduling websites, Overlap brings personal scheduling and group planning together in one place. Our goal is to reduce the back-and-forth involved in figuring out when friends or groups are available. 
 
-Use Node.js 24, npm and a running MongoDB server. The default connection is
-mongodb://localhost:27017/ and the database is Group_13_DB. To use a separate
-MongoDB server, set CALENDAR_MONGO in the terminal before seeding and starting.
+## Setup
+Run `npm install` to download all the application's dependencies.  
+Run `npm start seed` to seed the MongoDB database.  
+Run `npm start` to run the application, and visit `http://localhost:3000`!
 
-**The seed task drops Group_13_DB on the selected server. Use a disposable development database.**
+## Sample Accounts
+The database is seeded with several preexisting accounts, listed below. All passwords are `Abcd1234!`.
+- khadi
+- aarnav
+- dheeresha
+- kazii
+- thejohn
+- jjane
 
-From the directory containing package.json run
+## Features
+### 1. Homepage
+The homepage provides information on Overlap's features and provides several links to sign up or log in.
 
-```sh
-npm ci
-npm test
-npm run seed
-npm start
-```
+### 2. Calendar View
+Once logged in, users can view their weekly calendar on their profile page, or expand it to the full view. The calendar holds their personal, group, and quick-planned events. Users can add, edit, and remove events from their calendar.
 
-Open http://localhost:3000/login in your browser. Seed usernames include
-dheeresha, kazii, jjane, thejohn, khadi and aarnav. All use the demo password
-`Abcd1234!`. Use separate browser profiles for two simultaneous accounts.
+### 3. Add Personal Evenet
+Users can create a one-time or recurring personal event, which will be reflected in their schedules across groups they are a part of.
 
-## Personal events, friends and quick planning
+### 4. Add Friend
+Users can add a friend through their profile page by searching for their username.
 
-1. Log in as dheeresha. Expand the calendar from the profile. Add a personal event.
-   Try a weekly class, set an interval of 1 and choose an optional final date.
-   The calendar opens on the selected date. Switch to Week for crowded days.
-2. Remove a middle occurrence. Only that date should disappear. Choosing this and
-   future occurrences ends the series just before that date. All removes the series.
-3. Return to Profile. Decline the incoming request from thejohn. Send a request to
-   jjane by username. In the other browser, log in as jjane and accept it.
-   Refresh the first profile to see the new friendship.
-4. Open jjane’s name. The profile shows status and busy intervals for 14 days.
-   Send a future invitation. Both calendars show it as tentative. Refresh jjane’s
-   profile and accept to confirm on both calendars or decline to remove it.
-   A separate pending lunch for kazii is seeded for tomorrow.
+### 5. Create Group
+Users can create a group either from their profile page or from from the group listing page. Afterwards, they can invite people to their group.
 
-## Implementation notes
+### 6. Add Group Event
+Group members can propose an event for the group, which will be tentative until enough group members accept or decline it. The minimum number of acceptances is set by the person who proposed the event.
 
-Express handles routing, express-session identifies the signed-in user, bcrypt
-checks passwords, Handlebars renders pages and the MongoDB driver stores data.
-The planning forms use fetch and share input checks with the routes and data layer.
-[Luxon](https://moment.github.io/luxon/) converts local inputs to UTC and keeps
-new recurring events at the chosen wall time across daylight saving changes.
-The account zone takes precedence over the browser zone. Older series without
-a zone still repeat in UTC. Months lacking the selected day are skipped.
+### 7. Group Polls
+When someone creates a group poll, group members can vote between several proposed dates and times before the event is finalized. The event creator chooses the final date and time based on the votes.
 
-New personal and quick events use arrays of participant IDs. Quick plans record
-the creator’s acceptance and permit one response from the invited friend.
-Personal events stay on the owner's calendar. Group scheduling code can call
-getCalendarEvents for each member and use only start and end for availability.
-Never return another member's full event documents to the browser.
+### 8. Quick Planning
+Schedule an event directly with one friend through their profile without having to create a group with them beforehand.
 
-## Integration checks
+### 9. Scheduler
+Searches users' schedules to identify dates and times when an individual or group is available.
 
-With a freshly seeded disposable server on port 3000, run
-`node tests/integration.mjs --disposable-seed` in a second terminal.
-This changes demo friendships, events, status and group membership. Seed again
-before repeating. Add `--groups` when the group list and member pages from
-the aarnav branch are included. This also checks member visibility and
-denies group access to a nonmember.
+### 10. Status
+Set your status as "busy", "away", or "free" when there is an unexpected change to your schedule.
+
+## Collections
+Overlap uses 3 MongoDB collections:
+|Name|Purpose|
+|--|--|
+|Users|Holds all users, friends lists, and group memberships|
+|Groups|Holds all groups and who belongs to them|
+|Events|Holds all personal, group, and quick-planning events|
