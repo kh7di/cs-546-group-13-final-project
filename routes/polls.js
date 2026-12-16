@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { requireAuthentication } from "../middleware.js";
-import { getGroups } from "../data/groups.js";
-import { createPoll, changePoll, getPolls } from "../data/polls.js";
+import { getGroups, savePolls } from "../data/groups.js";
+import { createPoll, changePoll } from "../data/polls.js";
 
 const router = Router();
 
@@ -11,7 +11,9 @@ const getGroup = async (req, res, next) => {
     for (let group of groups) {
       if (group._id === req.params.groupId) {
         req.group = group;
-        group.polls = getPolls(group._id);
+        if (!group.polls) {
+          group.polls = [];
+        }
         return next();
       }
     }
@@ -90,7 +92,7 @@ router.get("/:groupId/polls", requireAuthentication, getGroup, (req, res) => {
   return showPolls(req, res, "");
 });
 
-const submitPoll = (req, res) => {
+const submitPoll = async (req, res) => {
   const group = req.group;
   const user = req.session.user;
   try {
@@ -121,6 +123,17 @@ const submitPoll = (req, res) => {
       return showPolls(req, res, e);
     }
     return res.status(500).render("error", {message: "Could not process the poll."});
+  }
+
+  try {
+    const saved = await savePolls(group);
+    if (!saved) {
+      return res.status(409).render("error", {
+        message: "The group or its polls changed. Reload the polls page and try again."
+      });
+    }
+  } catch (e) {
+    return res.status(500).render("error", {message: "Could not save the poll."});
   }
 
   return res.redirect("/groups/" + group._id + "/polls");

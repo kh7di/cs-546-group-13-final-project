@@ -1,12 +1,3 @@
-const groupPolls = {};
-
-export const getPolls = (groupId) => {
-  if (!groupPolls[groupId]) {
-    groupPolls[groupId] = [];
-  }
-  return groupPolls[groupId];
-};
-
 const checkTime = (time) => {
   if (typeof time !== "string" || time.length !== 16) {
     throw "Enter both a date and time for each option.";
