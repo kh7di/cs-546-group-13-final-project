@@ -113,6 +113,16 @@
                     <span class="week-event-time">{{this.time}}</span>
                     <span class="week-event-name">{{this.name}}</span>
                     {{#if this.isTentative}}<span class="week-event-tag">Tentative</span>{{/if}}
+                    {{#if this.respondId}}
+                      <div class="event-actions">
+                        {{#if this.isAccepted}}
+                          <button type="button" class="maybe-event" data-respond="maybe" data-id="{{this.respondId}}" aria-label="Mark {{this.name}} as tentative">Tentative</button>
+                        {{else}}
+                          <button type="button" class="accept-event" data-respond="join" data-id="{{this.respondId}}" aria-label="Accept {{this.name}}">Accept</button>
+                        {{/if}}
+                        <button type="button" class="decline-event" data-respond="pass" data-id="{{this.respondId}}" aria-label="Decline {{this.name}}">Decline</button>
+                      </div>
+                    {{/if}}
                     {{#if this.eventData}}
                       <div class="event-actions">
                         <button type="button" class="edit-event" data-event="{{this.eventData}}" aria-label="Edit {{this.name}}">Edit</button>

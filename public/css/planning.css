@@ -111,7 +111,50 @@ dialog form[method] {
   padding: 0.2rem;
   cursor: pointer;
 }
+/* accept and decline on quick plan invitations: same look as edit/remove, in green and red */
+.event-actions .accept-event {
+  color: #1e6b34;
+  background: #f1faf3;
+  font-size: 0.78rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+.event-actions .decline-event {
+  color: #a12130;
+  background: #fdf1f2;
+  font-size: 0.78rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+/* "tentative" after accepting a quick plan: same look, in amber */
+.event-actions .maybe-event {
+  color: #7a4f00;
+  background: #fff7e6;
+  font-size: 0.78rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+.event-actions button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+/* shown under accept/decline when the server says no */
+.event-action-error {
+  margin: 0;
+  color: #a12130;
+  font-size: 0.78rem;
+  white-space: normal;
+}
 .planner :focus-visible,
+.accept-event:focus-visible,
+.maybe-event:focus-visible,
+.decline-event:focus-visible,
 .edit-event:focus-visible,
 .remove-event:focus-visible {
   outline: 3px solid #1464ab;

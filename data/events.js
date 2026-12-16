@@ -205,6 +205,7 @@ export const getCalendarEvents = async (userId, from, to) => {
 
   let candidates = undefined;
   let groupNames = {};
+  let usernames = {};
   try {
     const eventCollection = await events();
     candidates = await eventCollection
@@ -230,15 +231,54 @@ export const getCalendarEvents = async (userId, from, to) => {
         groupNames[group._id.toString()] = group.name;
       }
     }
+
+    // quick plans show who they're with ("dinner with @aarnav"), same as the profile's invitations list
+    const otherIds = new Set();
+    for (const event of candidates) {
+      if (event.type !== 'quick_planning' || !Array.isArray(event.participants)) continue;
+      for (const participant of event.participants) {
+        const id = String(participant);
+        if (id !== userId && ObjectId.isValid(id) && id.length === 24) otherIds.add(id);
+      }
+    }
+    if (otherIds.size > 0) {
+      const userCollection = await users();
+      const others = await userCollection
+        .find(
+          { _id: { $in: [...otherIds].map((id) => ObjectId.createFromHexString(id)) } },
+          { projection: { username: 1 } }
+        )
+        .toArray();
+      for (const other of others) {
+        usernames[other._id.toString()] = other.username;
+      }
+    }
   } catch (e) {
     throw new Error('Could not load your events');
   }
 
   const calendarEvents = [];
   for (const event of candidates) {
+    let withUsername = '';
+    if (event.type === 'quick_planning' && Array.isArray(event.participants)) {
+      const other = event.participants.find((participant) => String(participant) !== userId);
+      if (other !== undefined) withUsername = usernames[String(other)] || '';
+    }
+    // only the creator can edit or remove, and only personal events or plans nobody has agreed to yet
+    const canEdit = String(event.creatorId) === userId && (event.type === 'personal' || event.status === 'tentative');
+    // the invited friend answers a quick plan here too. same rules as savePlan's join/pass/maybe: not over yet, not their own.
+    // 'pending' gets accept/decline, 'accepted' gets tentative/decline so they can change their mind
+    const isInvitee = event.type === 'quick_planning' &&
+      String(event.creatorId) !== userId &&
+      Array.isArray(event.participants) &&
+      event.participants.some((participant) => String(participant) === userId) &&
+      new Date(event.end) > new Date();
+    let inviteAnswer = '';
+    if (isInvitee && event.status === 'tentative') inviteAnswer = 'pending';
+    if (isInvitee && event.status === 'confirmed') inviteAnswer = 'accepted';
     // the edit form changes the whole series, so it needs where the series starts, not just this occurrence
     let series = null;
-    if (event.type === 'personal') {
+    if (canEdit) {
       series = {
         start: new Date(event.start).toISOString(),
         end: new Date(event.end).toISOString(),
@@ -257,6 +297,9 @@ export const getCalendarEvents = async (userId, from, to) => {
         status: event.status,
         groupName: event.groupId ? groupNames[event.groupId.toString()] || '' : '',
         isRecurring: Boolean(event.recurring),
+        canEdit: canEdit,
+        inviteAnswer: inviteAnswer,
+        withUsername: withUsername,
         series: series,
         start: occurrence.start.toISOString(),
         end: occurrence.end.toISOString()
@@ -322,13 +365,23 @@ const startOfDayIn = (plainDate, timeZone) => {
 
 const formatTime = (date, timeZone) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).format(date);
 
-// multi day events show how they cover the day instead of a start time
+// "10:00 – 11:15 AM". formatRange puts dates on both sides when the end is midnight (the next day),
+// so those get joined by hand instead
+const formatTimeRange = (start, end, dayEnd, timeZone) => {
+  if (end < dayEnd) {
+    return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).formatRange(start, end);
+  }
+  return `${formatTime(start, timeZone)} – ${formatTime(end, timeZone)}`;
+};
+
+// multi day events show how they cover the day instead of start and end times
 const getTimeLabel = (start, end, dayStart, dayEnd, timeZone) => {
   const startsToday = start >= dayStart;
   const endsToday = end <= dayEnd;
   if (!startsToday && !endsToday) return 'All day';
   if (!startsToday) return `Until ${formatTime(end, timeZone)}`;
-  return formatTime(start, timeZone);
+  if (!endsToday) return `${formatTime(start, timeZone)} onward`;
+  return formatTimeRange(start, end, dayEnd, timeZone);
 };
 
 // sun-sat of the current week in the user's time zone, each day with the events on it.
@@ -352,16 +405,18 @@ export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
 
   const weekEvents = await getCalendarEvents(userId, dayStarts[0], dayStarts[7]);
   const occurrences = weekEvents.map((event) => ({
-    name: event.name,
+    // only what's shown changes, eventData below keeps the real name for the edit form
+    name: event.withUsername ? `${event.name} with @${event.withUsername}` : event.name,
     type: event.type,
     status: event.status,
     start: new Date(event.start),
     end: new Date(event.end),
     // the edit and remove buttons read this back with JSON.parse (public/js/eventActions.js).
     // {{ }} escapes the quotes, so it's safe inside the html attribute
-    eventData: event.type === 'personal'
+    eventData: event.canEdit
       ? JSON.stringify({
           id: event.id,
+          type: event.type,
           name: event.name,
           location: event.location,
           description: event.description,
@@ -369,7 +424,9 @@ export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
           series: event.series,
           start: event.start
         })
-      : ''
+      : '',
+    respondId: event.inviteAnswer ? event.id : '',
+    isAccepted: event.inviteAnswer === 'accepted'
   }));
 
   const week = [];
@@ -383,7 +440,9 @@ export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
         time: getTimeLabel(occurrence.start, occurrence.end, dayStart, dayEnd, timeZone),
         typeClass: TYPE_CLASSES[occurrence.type] || 'personal',
         isTentative: occurrence.status === 'tentative',
-        eventData: occurrence.eventData
+        eventData: occurrence.eventData,
+        respondId: occurrence.respondId,
+        isAccepted: occurrence.isAccepted
       }));
     week.push({
       name: DAY_NAMES[i],

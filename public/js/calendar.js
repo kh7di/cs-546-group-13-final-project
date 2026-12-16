@@ -3,7 +3,7 @@
 // days in the grid are "plain dates": a Date at utc midnight that only stands for a calendar day,
 // so adding days never trips over daylight saving. real instants only come in when talking to the server.
 
-import { openEditDialog, openRemoveDialog } from './eventActions.js';
+import { openEditDialog, openRemoveDialog, respondToInvite } from './eventActions.js';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // month cells get cramped, the rest goes behind a "+N more" link to the week view
@@ -112,17 +112,23 @@ const getTitle = (view, anchor, days) => {
 
 const formatTime = (date, timeZone) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).format(date);
 
+// "10:00 – 11:15 AM". formatRange puts dates on both sides when the end is midnight (the next day),
+// so those get joined by hand instead
+const formatTimeRange = (start, end, dayEnd, timeZone) => {
+  if (end < dayEnd) {
+    return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).formatRange(start, end);
+  }
+  return `${formatTime(start, timeZone)} – ${formatTime(end, timeZone)}`;
+};
+
 // what time to show on a chip for that day. multi day events show how they cover the day instead
-const getTimeLabel = (occurrence, dayStart, dayEnd, timeZone, view) => {
+const getTimeLabel = (occurrence, dayStart, dayEnd, timeZone) => {
   const startsToday = occurrence.start >= dayStart;
   const endsToday = occurrence.end <= dayEnd;
   if (!startsToday && !endsToday) return 'All day';
   if (!startsToday) return `Until ${formatTime(occurrence.end, timeZone)}`;
-  if (view === 'week') {
-    if (!endsToday) return `${formatTime(occurrence.start, timeZone)} onward`;
-    return `${formatTime(occurrence.start, timeZone)} - ${formatTime(occurrence.end, timeZone)}`;
-  }
-  return formatTime(occurrence.start, timeZone);
+  if (!endsToday) return `${formatTime(occurrence.start, timeZone)} onward`;
+  return formatTimeRange(occurrence.start, occurrence.end, dayEnd, timeZone);
 };
 
 const TYPE_LABELS = { personal: 'Personal', group: 'Group', quick_planning: 'Quick plan' };
@@ -178,8 +184,10 @@ if (page) {
   // one event inside a day cell. everything from the server goes in with textContent so nothing can inject html
   const makeChip = (occurrence, dayStart, dayEnd) => {
     const chip = makeElement('li', `event-chip event-${occurrence.type} event-status-${occurrence.status}`);
-    chip.appendChild(makeElement('span', 'event-time', getTimeLabel(occurrence, dayStart, dayEnd, timeZone, view)));
-    chip.appendChild(makeElement('span', 'event-name', occurrence.name));
+    chip.appendChild(makeElement('span', 'event-time', getTimeLabel(occurrence, dayStart, dayEnd, timeZone)));
+    // quick plans say who they're with, like the profile's invitations list. the edit form still gets the plain name
+    const shownName = occurrence.withUsername ? `${occurrence.name} with @${occurrence.withUsername}` : occurrence.name;
+    chip.appendChild(makeElement('span', 'event-name', shownName));
 
     // color alone shouldn't be the only way to tell a tentative event apart
     if (occurrence.status === 'tentative') chip.appendChild(makeElement('span', 'event-tag', 'Tentative'));
@@ -191,18 +199,40 @@ if (page) {
       chip.appendChild(makeElement('span', 'event-meta', details.join(' · ')));
       if (occurrence.location) chip.appendChild(makeElement('span', 'event-meta', occurrence.location));
     }
-    if (occurrence.type === 'personal') {
+    // the invited friend gets accept/decline on a pending quick plan, styled like edit/remove.
+    // once accepted, accept turns into "tentative" so they can take it back
+    if (occurrence.inviteAnswer) {
+      const actions = makeElement('div', 'event-actions');
+      const accepted = occurrence.inviteAnswer === 'accepted';
+      const accept = makeElement('button', accepted ? 'maybe-event' : 'accept-event', accepted ? 'Tentative' : 'Accept');
+      accept.type = 'button';
+      accept.dataset.respond = accepted ? 'maybe' : 'join';
+      accept.dataset.id = occurrence.id;
+      accept.setAttribute('aria-label', accepted ? `Mark ${shownName} as tentative` : 'Accept ' + shownName);
+      const decline = makeElement('button', 'decline-event', 'Decline');
+      decline.type = 'button';
+      decline.dataset.respond = 'pass';
+      decline.dataset.id = occurrence.id;
+      decline.setAttribute('aria-label', 'Decline ' + shownName);
+      for (const button of [accept, decline]) {
+        button.addEventListener('click', () => respondToInvite(button, loadCalendar));
+        actions.appendChild(button);
+      }
+      chip.appendChild(actions);
+    }
+    // the server only sets canEdit for the creator (personal events and tentative plans)
+    if (occurrence.canEdit) {
       // edit and remove sit on one row, each taking half of it (see planning.css)
       const actions = makeElement('div', 'event-actions');
       const edit = makeElement('button', 'edit-event', 'Edit');
       edit.type = 'button';
-      edit.setAttribute('aria-label', 'Edit ' + occurrence.name);
+      edit.setAttribute('aria-label', 'Edit ' + shownName);
       edit.addEventListener('click', () => openEditDialog(occurrence, timeZone));
       actions.appendChild(edit);
 
       const remove = makeElement('button','remove-event','Remove');
       remove.type = 'button';
-      remove.setAttribute('aria-label','Remove ' + occurrence.name);
+      remove.setAttribute('aria-label','Remove ' + shownName);
       remove.addEventListener('click', () => openRemoveDialog(occurrence, timeZone));
       actions.appendChild(remove);
       chip.appendChild(actions);
