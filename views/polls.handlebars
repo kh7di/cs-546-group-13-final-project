@@ -1,0 +1,70 @@
+<main class="profile-content">
+  <section class="card">
+    <a href="/groups/{{groupId}}">Back to {{groupName}}</a>
+    <h1>Group polls</h1>
+    <p>All times are in UTC. Vote for any times that work for you. The creator chooses the final time.</p>
+    {{#if error}}
+      <p class="status-error">{{error}}</p>
+    {{/if}}
+  </section>
+
+  {{#each polls}}
+    <section class="card">
+      <h2>{{name}}</h2>
+      <p>Proposed by @{{creatorName}}</p>
+      {{#if closed}}
+        <p><strong>Final time</strong> {{finalTime}} UTC</p>
+      {{/if}}
+      <ul class="friend-list">
+        {{#each options}}
+          <li>
+            <div>
+              <strong>{{time}}</strong>
+              <p>Votes: {{count}}</p>
+              {{#if voted}}
+                <p>You voted for this time.</p>
+              {{/if}}
+            </div>
+            {{#if open}}
+              <form method="post" action="{{url}}">
+                <input type="hidden" name="choice" value="{{choice}}">
+                {{#if voted}}
+                  <button type="submit" name="action" value="remove">Remove vote</button>
+                {{else}}
+                  <button type="submit" name="action" value="vote">Vote</button>
+                {{/if}}
+              </form>
+            {{/if}}
+          </li>
+        {{/each}}
+      </ul>
+      {{#if canClose}}
+        <form method="post" action="{{url}}">
+          <p><strong>Choose a final time to end voting</strong></p>
+          {{#each options}}
+            <p><label><input type="radio" name="choice" value="{{choice}}"> {{time}}</label></p>
+          {{/each}}
+          <button type="submit" name="action" value="close">Close poll</button>
+        </form>
+      {{/if}}
+    </section>
+  {{else}}
+    <p>No polls yet. Propose a time below.</p>
+  {{/each}}
+
+  <section class="card">
+    <h2>New poll</h2>
+    <form method="post" action="/groups/{{groupId}}/polls">
+      <label for="poll-name">Event name</label>
+      <input type="text" id="poll-name" name="name" value="{{eventName}}">
+      <p>Enter two to five options in UTC. Leave unused rows blank.</p>
+      {{#each rows}}
+        <p>
+          <label>Start {{number}} <input type="datetime-local" name="start" value="{{start}}"></label>
+          <label>End {{number}} <input type="datetime-local" name="end" value="{{end}}"></label>
+        </p>
+      {{/each}}
+      <button type="submit">Create poll</button>
+    </form>
+  </section>
+</main>

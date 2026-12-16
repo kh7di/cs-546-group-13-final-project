@@ -15,6 +15,7 @@ export const getGroups = async (userId) => {
   for (const groupId of user.groups) {
     let groupInfo = await groupCollection.findOne({ _id: groupId });
     if (groupInfo) {
+      groupInfo.databaseId = groupInfo._id;
       groupInfo._id = groupInfo._id.toString();
       let memberIds = [];
       let isMember = false;
@@ -37,6 +38,30 @@ export const getGroups = async (userId) => {
   }
 
   return userGroupInfo;
+};
+
+export const savePolls = async (group) => {
+  const groupCollection = await groups();
+  let version = group.pollVersion;
+  let nextVersion = 1;
+  if (version === undefined) {
+    version = null;
+  } else {
+    nextVersion = version + 1;
+  }
+
+  const updatedGroup = await groupCollection.findOneAndUpdate(
+    {
+      _id: group.databaseId,
+      members: group.members,
+      pollVersion: version
+    },
+    {
+      $set: {polls: group.polls, pollVersion: nextVersion}
+    }
+  );
+
+  return updatedGroup;
 };
 
 export const createGroup = async (name, description, userId) => {

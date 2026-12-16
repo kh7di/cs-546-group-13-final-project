@@ -2,7 +2,8 @@ import { Router } from "express";
 import * as helpers from "../helpers.js";
 import { getGroups, createGroup } from "../data/groups.js";
 import { getStatuses } from "../data/users.js";
-import { requireAuthentication } from "../middleware.js"
+import { requireAuthentication } from "../middleware.js";
+import pollRoutes from "./polls.js";
 
 const groupRoutes = Router();
 
@@ -86,5 +87,7 @@ groupRoutes.get("/:groupId", requireAuthentication, async (req, res) => {
     return res.status(500).render("error", {message: "Could not load this group."});
   }
 });
+
+groupRoutes.use(pollRoutes);
 
 export default groupRoutes;
