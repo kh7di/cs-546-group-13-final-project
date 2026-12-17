@@ -12,6 +12,9 @@
         </li>
       {{/each}}
     </ul>
+    {{#if isOwner}}
+      <p><a href="/groups/{{group._id}}/invite">Invite someone</a></p>
+    {{/if}}
     <p><a href="/groups">My groups</a></p>
     <a href="/profile">Back to profile</a>
   </section>

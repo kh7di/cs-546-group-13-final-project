@@ -1,0 +1,29 @@
+<main id="groupinvite-page">
+  <div>
+    <h1>Invite to {{group.name}}</h1>
+    <div id="errors-wrapper" class="error"{{#unless hasError}} hidden{{/unless}}>
+      <ul id="errorList">
+        {{#if hasError}}<li class="error">{{error}}</li>{{/if}}
+      </ul>
+    </div>
+
+    {{#if hasFriends}}
+      <form id="groupinvite-form" name="groupinvite-form" method="POST" action="/groups/{{group._id}}/invite">
+        <fieldset class="invite-friends">
+          <legend>Choose friends to invite</legend>
+          {{#each friends}}
+            <div class="invite-friend">
+              <input type="checkbox" id="invite-{{this._id}}" name="invitees" value="{{this._id}}"{{#if this.invited}} checked{{/if}}>
+              <label for="invite-{{this._id}}">{{this.firstName}} {{this.lastName}} <span class="invite-username">@{{this.username}}</span></label>
+            </div>
+          {{/each}}
+        </fieldset>
+
+        <input type="submit" id="submitButton" name="submitButton" value="Send Invites">
+      </form>
+    {{else}}
+      <p>All of your friends are already in this group or have been invited.</p>
+    {{/if}}
+  </div>
+  <p class="link-to-page">Or, <a href="/groups/{{group._id}}">go back to {{group.name}}</a></p>
+</main>
