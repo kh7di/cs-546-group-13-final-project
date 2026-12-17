@@ -5,11 +5,20 @@
     <p><a href="/scheduler/group-{{group._id}}">Find a group meeting time</a></p>
     <p><a href="/groups/{{group._id}}/polls">View or create group polls</a></p>
     <h2>Members</h2>
+    <p>Busy times over the next seven days in <strong class="zone"></strong>. Tentative events count as busy.</p>
     <ul class="friend-list">
       {{#each members}}
         <li>
-          <span>{{firstName}} {{lastName}} (@{{username}})</span>
-          <span class="status status-{{status}}">{{status}}</span>
+          <details>
+            <summary>{{firstName}} {{lastName}} (@{{username}}) <span class="status status-{{status}}">{{status}}</span></summary>
+            <ul>
+              {{#each busy}}
+                <li data-start="{{start}}" data-end="{{end}}">Busy</li>
+              {{else}}
+                <li>No busy times in this period.</li>
+              {{/each}}
+            </ul>
+          </details>
         </li>
       {{/each}}
     </ul>
@@ -44,7 +53,7 @@
         <p>No comments yet.</p>
       {{/each}}
       <form class="comment-form" method="post" action="{{url}}">
-        <label>Comment on {{name}} <textarea name="comment"></textarea></label>
+        <label>Comment on {{name}} <textarea required maxlength="500" name="comment"></textarea></label>
         <input type="hidden" name="action" value="comment">
         <button type="submit" class="plan-button">Post comment</button>
         <p class="status-error"></p>

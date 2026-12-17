@@ -45,18 +45,23 @@
         {{/each}}
       </ul>
       {{#if canClose}}
-        <form method="post" action="{{url}}">
+        <form class="poll-close" method="post" action="{{url}}">
           <p><strong>Choose a final time to end voting</strong></p>
+          <p role="alert"></p>
           {{#each options}}
-            <p><label><input type="radio" name="choice" value="{{choice}}"> <span data-start="{{start}}" data-end="{{end}}">{{time}} UTC</span></label></p>
+            <p><label><input type="radio" required {{#if selected}}checked{{/if}} name="choice" value="{{choice}}"> <span data-start="{{start}}" data-end="{{end}}">{{time}} UTC</span></label></p>
           {{/each}}
           <label>Minimum acceptances, including yours
             <select name="minimum">
               {{#each minimums}}
-                <option value="{{number}}">{{number}}</option>
+                <option value="{{number}}" {{#if selected}}selected{{/if}}>{{number}}</option>
               {{/each}}
             </select>
           </label>
+          {{#if conflict}}
+            <p role="alert">This option overlaps a busy time.</p>
+            <label><input type="checkbox" name="override" value="yes"> Schedule anyway</label>
+          {{/if}}
           <button class="plan-button" type="submit" name="action" value="close">Close poll and create event</button>
         </form>
       {{/if}}

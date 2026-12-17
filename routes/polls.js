@@ -1,3 +1,6 @@
+import {openingsFor} from '../data/scheduler.js';
+import {checkRange} from '../public/js/scheduleChecks.js';
+import {checkPoll} from '../public/js/pollChecks.js';
 import { Router } from "express";
 import { requireAuthentication } from "../middleware.js";
 import { getGroup } from "./groupMember.js";
@@ -29,9 +32,12 @@ const showPolls = (req, res, error) => {
       name: poll.name,
       location: poll.location,
       description: poll.description,
-      minimums: minimums,
+      minimums: minimums.map(option => ({...option,
+        selected: req.conflict === poll._id && req.body.minimum === String(option.number)
+      })),
       creatorName: poll.creatorName,
       closed: poll.closed,
+      conflict: req.conflict === poll._id,
       canClose: !poll.closed && poll.creatorId === userId,
       url: url + poll._id,
       options: []
@@ -44,6 +50,7 @@ const showPolls = (req, res, error) => {
     for (let j = 0; j < poll.options.length; j++) {
       const option = poll.options[j];
       item.options.push({
+        selected: req.conflict === poll._id && req.body.choice === String(j),
         choice: j,
         start: pollTime(option.start),
         end: pollTime(option.end),
@@ -110,6 +117,7 @@ const submitPoll = async (req, res) => {
       throw "Submit a poll or choose an option.";
     }
     if (req.params.pollId === undefined) {
+      checkPoll(req.body);
       const poll = createPoll(req.body, user);
       let version = 0;
       if (group.pollVersion) {
@@ -133,6 +141,17 @@ const submitPoll = async (req, res) => {
       let minimum;
       if (req.body.action === "close") {
         minimum = checkMinimum(req.body.minimum, group.memberIds.length);
+        const option = poll.options.find((item,i) => String(i) === req.body.choice);
+        if (!option || poll.closed) throw 'Choose an option in an open poll.';
+        const range = checkRange(pollTime(option.start), pollTime(option.end));
+        if (req.body.override !== 'yes') {
+          const free = await openingsFor(group.memberIds.map(String), range, range.to - range.from);
+          if (!free.length) {
+            req.conflict = poll._id;
+            res.status(409);
+            return showPolls(req, res, 'A member is busy. Pick another time or confirm the conflict below.');
+          }
+        }
       }
       changePoll(poll, req.body.choice, req.body.action, user._id);
       if (req.body.action === "close") {

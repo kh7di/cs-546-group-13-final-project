@@ -1,3 +1,4 @@
+import {statusBlock} from './availability.js';
 import {midnight, zoneOrUTC} from '../public/js/zones.js';
 import {DateTime} from 'luxon';
 import { ObjectId } from 'mongodb';
@@ -181,7 +182,8 @@ export const isUserBusyAt = async (userId, groupIds, time) => {
 
   // a 1ms window is "right now"
   const momentEnd = new Date(time.getTime() + 1);
-  return candidates.some((event) => expandOccurrences(event, time, momentEnd).length > 0);
+  return candidates.some(event => !(event.declined || []).some(id => String(id) === userId)
+    && expandOccurrences(event, time, momentEnd).length > 0);
 };
 
 // every occurrence on the user's calendar inside [from, to), sorted by start time. used by the calendar page.
@@ -191,6 +193,7 @@ export const getCalendarEvents = async (userId, from, to) => {
   checkDate(from, 'From');
   checkDate(to, 'To');
   if (to.getTime() <= from.getTime()) throw 'The end of the range must be after the start.';
+  if (+to - +from > 62 * DAY_MS) throw 'Choose a range of 62 days or less.';
 
   let user = undefined;
   try {
@@ -300,6 +303,7 @@ export const getCalendarEvents = async (userId, from, to) => {
         }
       }
     }
+    if (declined) continue;
     for (const occurrence of expandOccurrences(event, from, to)) {
       calendarEvents.push({
         declined: declined,
@@ -445,3 +449,29 @@ export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
   }
   return week;
 };
+
+// Combine adjacent blocks so the group never sees individual event details.
+export async function busyTimes(id, from, to) {
+  const person = await (await users()).findOne({_id:new ObjectId(checkIds(id, []))}, {
+    projection:{status:1, statusFromCalendar:1, statusUpdatedAt:1}
+  });
+  if (!person) throw 'Member not found.';
+  const calendar = await getCalendarEvents(id, from, to);
+  const blocks = calendar.filter(event => !event.declined)
+    .map(event => ({start:Date.parse(event.start), end:Date.parse(event.end)}));
+  const manual = statusBlock(person);
+  if (manual) blocks.push(manual);
+  blocks.sort((a,b) => a.start - b.start);
+  const result = [];
+  for (const block of blocks) {
+    const start = Math.max(+from,block.start);
+    const end = Math.min(+to,block.end);
+    if (end <= start) continue;
+    const previous = result.at(-1);
+    if (previous && start <= previous.end) previous.end = Math.max(previous.end,end);
+    else result.push({start,end});
+  }
+  return result.map(block => ({
+    start:new Date(block.start).toISOString(), end:new Date(block.end).toISOString()
+  }));
+}

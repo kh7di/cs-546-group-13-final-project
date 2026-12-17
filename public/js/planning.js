@@ -1,4 +1,4 @@
-import { checkPoll, checkComment } from "./pollChecks.js";
+import { checkPoll, checkComment, checkMinimum } from "./pollChecks.js";
 import { DateTime } from './luxon.mjs';
 import { checkPlan } from './planChecks.js';
 
@@ -91,7 +91,7 @@ if (pollForm) {
       checkPoll(input);
     } catch (e) {
       event.preventDefault();
-      message.innerHTML = "Check your poll details and times.";
+      message.textContent = typeof e === "string" ? e : "Check your poll details and times.";
     }
   });
 }
@@ -102,9 +102,25 @@ for (let form of document.querySelectorAll(".comment-form")) {
       checkComment(form.querySelector("textarea").value);
     } catch (e) {
       event.preventDefault();
-      form.querySelector("p").innerHTML = "Enter a comment between 1 and 500 characters.";
+      form.querySelector("p").textContent = "Enter a comment between 1 and 500 characters.";
     }
   });
 }
 
 export { localTime, zone, format };
+
+// The creator picks one option and a threshold before a poll becomes an event.
+for (const form of document.querySelectorAll('form.poll-close')) {
+  form.addEventListener('submit', event => {
+    try {
+      const data = new FormData(form);
+      const choices = [...form.querySelectorAll('input[name="choice"]')];
+      if (!choices.some((option, i) => option.checked && String(i) === data.get('choice')))
+        throw 'Select a time from this poll.';
+      checkMinimum(data.get('minimum'), form.elements.minimum.options.length);
+    } catch (error) {
+      event.preventDefault();
+      form.querySelector('[role="alert"]').textContent = String(error);
+    }
+  });
+}

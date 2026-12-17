@@ -25,6 +25,8 @@ export const checkPoll = (body) => {
         end: end,
         unit: ""
       });
+      if (Date.parse(end) - Date.parse(start) > 62 * 86400000)
+        throw "Poll options cannot exceed 62 days.";
       for (let option of options) {
         if (option.start === start && option.end === end) {
           throw "Each time option must be different.";

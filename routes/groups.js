@@ -1,3 +1,5 @@
+import {busyTimes} from '../data/events.js';
+import {checkComment} from '../public/js/pollChecks.js';
 import { Router } from "express";
 import * as helpers from "../helpers.js";
 import { getGroups, createGroup, inviteToGroup, respondToGroupInvite } from "../data/groups.js";
@@ -185,6 +187,10 @@ groupRoutes.get("/:groupId", requireAuthentication, getGroup, async (req, res) =
   try {
     const group = req.group;
     const members = await getStatuses(group.memberIds);
+    // Share only occupied intervals, even when the other member is not a friend.
+    const from = new Date();
+    const to = new Date(+from + 7 * 86400000);
+    for (const member of members) member.busy = await busyTimes(member._id, from, to);
     const list = await groupEvents(group);
     const events = JSON.parse(JSON.stringify(list));
     const userId = req.session.user._id;
@@ -227,8 +233,9 @@ groupRoutes.post("/:groupId/events/:eventId", requireAuthentication, getGroup, a
 
     let saved;
     if (req.body.action === "comment") {
-      saved = await addComment(selected, user, req.body.comment);
+      saved = await addComment(selected, user, checkComment(req.body.comment));
     } else {
+      if (!["accept", "decline"].includes(req.body.action)) throw "Choose accept or decline.";
       saved = await answerEvent(selected, user._id, req.body.action, group.memberIds.length);
     }
     if (!saved) {

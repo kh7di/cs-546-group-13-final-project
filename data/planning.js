@@ -1,7 +1,9 @@
+import {getGroups} from './groups.js';
+import {checkMinimum} from '../public/js/pollChecks.js';
 import { ObjectId } from 'mongodb';
 import { users, events } from '../config/mongoCollections.js';
 import { checkId, checkPlan } from '../public/js/planChecks.js';
-import { expandOccurrences, getCalendarEvents } from './events.js';
+import { expandOccurrences, busyTimes } from './events.js';
 
 const objectId = (id) => new ObjectId(checkId(id));
 
@@ -62,8 +64,8 @@ async function friend(userId, id) {
 export async function profile(userId, id) {
   const person = await friend(userId, id);
   const now = new Date();
-  const schedule = await getCalendarEvents(id, now, new Date(+now + 14 * 86400000));
-  return { ...person, id, busy: schedule.map(({ start, end }) => ({ start, end })) };
+  const schedule = await busyTimes(id, now, new Date(+now + 14 * 86400000));
+  return { ...person, id, busy: schedule };
 }
 
 async function request(me, form) {
@@ -174,8 +176,10 @@ export async function savePlan(userId, input, groupPlan) {
     } else if (groupPlan) {
       type = "group";
       groupId = groupPlan.groupId;
-      participants = groupId;
-      minimum = groupPlan.minimum;
+      const group = (await getGroups(userId)).find(g => g._id === String(groupId));
+      if (!group) throw 'Group membership required.';
+      participants = group.memberIds;
+      minimum = checkMinimum(String(groupPlan.minimum), participants.length);
       if (minimum > 1) {
         status = "tentative";
       }

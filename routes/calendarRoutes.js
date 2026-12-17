@@ -13,8 +13,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const checkQueryDate = (value, varName) => {
   // a repeated param (?from=a&from=b) comes through as an array, so this catches that too
   if (typeof value !== 'string' || value.trim() === '') throw `${varName} must be supplied as a date string.`;
-  const date = new Date(value.trim());
-  if (isNaN(date.getTime())) throw `${varName} is not a valid date.`;
+  const iso = value.trim();
+  const date = new Date(iso);
+  if (!Number.isFinite(+date) || (date.toISOString() !== iso && date.toISOString().slice(0,10) !== iso))
+    throw `${varName} must be an ISO date or UTC timestamp.`;
   return date;
 };
 
