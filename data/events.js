@@ -287,8 +287,17 @@ export const getCalendarEvents = async (userId, from, to) => {
         until: event.recurring && event.recurring.until ? new Date(event.recurring.until).toISOString() : ''
       };
     }
+    let declined = false;
+    if (event.type === "group" && Array.isArray(event.declined)) {
+      for (let id of event.declined) {
+        if (id.toString() === userId) {
+          declined = true;
+        }
+      }
+    }
     for (const occurrence of expandOccurrences(event, from, to)) {
       calendarEvents.push({
+        declined: declined,
         id: event._id.toString(),
         name: event.name,
         description: event.description || '',

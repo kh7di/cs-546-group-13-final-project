@@ -1,0 +1,28 @@
+<main class="friend-page">
+  <a href="/profile">Back to profile</a>
+  <h1>Scheduler</h1>
+  <p>Whose calendars should we check?</p>
+  <p><a href="/scheduler/me">Just mine</a></p>
+  <div class="plan-grid">
+    <section>
+      <h2>With a friend</h2>
+      <ul>
+        {{#each friends}}
+          <li><a href="/scheduler/friend-{{_id}}">{{firstName}} {{lastName}} (@{{username}})</a></li>
+        {{else}}
+          <li>Add a friend on your profile to plan together.</li>
+        {{/each}}
+      </ul>
+    </section>
+    <section>
+      <h2>With a group</h2>
+      <ul>
+        {{#each groups}}
+          <li><a href="/scheduler/group-{{_id}}">{{name}}</a></li>
+        {{else}}
+          <li><a href="/groups/create">Create a group</a></li>
+        {{/each}}
+      </ul>
+    </section>
+  </div>
+</main>

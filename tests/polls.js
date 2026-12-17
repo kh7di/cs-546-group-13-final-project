@@ -92,6 +92,7 @@ if (checkComment("  Meet in the lobby  ") !== "Meet in the lobby") {
 }
 
 const event = {
+  type: "group",
   pollId: "study",
   status: "tentative",
   minAccept: checkMinimum("2", 3),

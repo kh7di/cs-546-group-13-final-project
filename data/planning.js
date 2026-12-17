@@ -151,7 +151,7 @@ async function editEvent(calendar, me, id, event) {
   if (!result.matchedCount) throw 'Event not found.';
 }
 
-export async function savePlan(userId, input, groupPoll) {
+export async function savePlan(userId, input, groupPlan) {
   const me = objectId(userId);
   const form = checkPlan(input);
   const { action, id, event, scope, start } = form;
@@ -170,15 +170,17 @@ export async function savePlan(userId, input, groupPoll) {
       type = "quick_planning";
       status = "tentative";
       minimum = 2;
-    } else if (groupPoll) {
+    } else if (groupPlan) {
       type = "group";
-      groupId = groupPoll.groupId;
+      groupId = groupPlan.groupId;
       participants = groupId;
-      minimum = groupPoll.minimum;
+      minimum = groupPlan.minimum;
       if (minimum > 1) {
         status = "tentative";
       }
-      event.pollId = groupPoll.pollId;
+      if (groupPlan.pollId) {
+        event.pollId = groupPlan.pollId;
+      }
       event.comments = [];
     }
     await calendar.insertOne({
@@ -253,3 +255,5 @@ export async function savePlan(userId, input, groupPoll) {
   );
   if (!result.modifiedCount) throw 'Invitation unavailable or already answered.';
 }
+
+export { objectId, friend };

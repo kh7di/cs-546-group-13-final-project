@@ -74,7 +74,7 @@ export const hasAnswered = (event, userId) => {
 };
 
 export const pollResponse = (event, userId, answer, memberCount) => {
-  if (!event.pollId || event.status !== "tentative") {
+  if (event.type !== "group" || event.status !== "tentative") {
     throw "This event is no longer waiting for responses.";
   }
   if (hasAnswered(event, userId)) {

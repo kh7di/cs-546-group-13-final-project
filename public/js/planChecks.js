@@ -57,3 +57,5 @@ export function checkPlan(input) {
   }
   return { action, id, event };
 }
+
+export { date };
