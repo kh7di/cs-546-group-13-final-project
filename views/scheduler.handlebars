@@ -1,0 +1,85 @@
+<main class="friend-page">
+  <a href="/scheduler">Change calendars</a>
+  <h1>Scheduler</h1>
+  <h2>{{audience.name}}</h2>
+  <p>Times in <strong class="zone"></strong>. Tentative plans count as busy. Setting Busy or Away blocks an hour from when you set it.</p>
+  {{#if error}}
+    <p class="status-error">{{error}}</p>
+  {{/if}}
+  <div class="plan-grid">
+    <section>
+      <h2>Find an opening</h2>
+      <form id="search-times" method="post" action="{{url}}/search">
+        {{#if audience.members}}
+          <p>Your calendar is included. Choose who else to check.</p>
+          {{#each audience.members}}
+            <p><label><input type="checkbox" name="member" value="{{id}}" {{#if selected}}checked{{/if}}> @{{username}}</label></p>
+          {{/each}}
+        {{/if}}
+        <p><label>From <input type="datetime-local" name="localFrom" id="local-from" value="{{from}}"></label></p>
+        <p><label>To <input type="datetime-local" name="localTo" id="local-to" value="{{to}}"></label></p>
+        <p><label>Duration in minutes <input type="number" name="minutes" id="minutes" value="{{minutes}}"></label></p>
+        <input type="hidden" name="from" id="from">
+        <input type="hidden" name="to" id="to">
+        <p id="search-error" class="status-error"></p>
+        <button class="plan-button" type="submit">Find times</button>
+      </form>
+      {{#if searched}}
+        <h3>Shared openings</h3>
+        {{#each openings}}
+          <div class="opening">
+            <input type="hidden" class="begin" value="{{start}}">
+            <input type="hidden" class="finish" value="{{finish}}">
+            <input type="hidden" class="until" value="{{end}}">
+            <p class="available"></p>
+            <button type="button" class="plan-button">Use this time</button>
+          </div>
+        {{else}}
+          <p>No shared opening fits. Try a shorter duration, change the range or enter a time manually.</p>
+        {{/each}}
+      {{/if}}
+    </section>
+    <section>
+      <h2>Plan an event</h2>
+      <p>Choose a suggestion or enter your own time.</p>
+      {{#if audience.groupId}}
+        <p>The whole group receives the proposal, even when you check fewer calendars.</p>
+      {{/if}}
+      <form id="save-time" method="post" action="{{url}}/save">
+        <p><label>Event name <input type="text" id="event-name" name="name" value="{{form.name}}"></label></p>
+        <p><label>Location (optional) <input type="text" name="location" value="{{form.location}}"></label></p>
+        <p><label>Description (optional) <textarea name="description">{{form.description}}</textarea></label></p>
+        <p><label>Start <input type="datetime-local" name="localStart" id="local-start" value="{{form.localStart}}"></label></p>
+        <p><label>End <input type="datetime-local" name="localEnd" id="local-end" value="{{form.localEnd}}"></label></p>
+        <input type="hidden" name="start" id="start" value="{{form.start}}">
+        <input type="hidden" name="end" id="end" value="{{form.end}}">
+        {{#if audience.groupId}}
+          <p><label>Minimum acceptances including you
+            <select name="minimum">
+              {{#each audience.minimums}}
+                <option value="{{number}}" {{#if selected}}selected{{/if}}>{{number}}</option>
+              {{/each}}
+            </select>
+          </label></p>
+        {{/if}}
+        {{#if conflict}}
+          <p class="status-error">This time conflicts with a calendar or status. Change the time or confirm below.</p>
+          <p><label><input type="checkbox" name="override" value="yes"> Schedule anyway</label></p>
+        {{/if}}
+        <p class="status-error" id="save-error"></p>
+        <button class="plan-button" type="submit">
+          {{#if audience.groupId}}
+            Propose group event
+          {{else}}
+            {{#if audience.friendId}}
+              Send invitation
+            {{else}}
+              Add to calendar
+            {{/if}}
+          {{/if}}
+        </button>
+      </form>
+    </section>
+  </div>
+</main>
+<script type="module" src="/js/scheduler.js"></script>

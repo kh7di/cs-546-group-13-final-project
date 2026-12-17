@@ -116,3 +116,5 @@ for (let form of document.querySelectorAll(".comment-form")) {
     }
   });
 }
+
+export { localTime, zone, format };

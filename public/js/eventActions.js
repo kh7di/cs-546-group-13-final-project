@@ -134,3 +134,5 @@ if (weekButtons.length > 0) {
     });
   }
 }
+
+export { toLocalInput };

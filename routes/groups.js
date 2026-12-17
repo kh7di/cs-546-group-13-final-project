@@ -80,7 +80,7 @@ groupRoutes.get("/:groupId", requireAuthentication, getGroup, async (req, res) =
     const userId = req.session.user._id;
     for (let event of events) {
       event.url = "/groups/" + group._id + "/events/" + event._id.toString();
-      if (event.pollId && event.status === "tentative") {
+      if (event.status === "tentative" && event.accepted && event.declined) {
         event.canAnswer = !hasAnswered(event, userId);
       }
     }

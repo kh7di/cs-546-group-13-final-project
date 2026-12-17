@@ -85,14 +85,14 @@ export const authenticateUser = async (username, password) => {
 
 
 // only the logged in user can change their own status, so the route always passes the session's id
-export const updateStatus = async (userId, status) => {
+export const updateStatus = async (userId, status, fromCalendar = false) => {
   userId = validateId(userId, "User id");
   status = helpers.validateStatus(status);
 
   const usersCollection = await users();
   const updatedUser = await usersCollection.findOneAndUpdate(
     { _id: ObjectId.createFromHexString(userId) },
-    { $set: { status: status, statusUpdatedAt: new Date() } },
+    { $set: { status: status, statusUpdatedAt: new Date(), statusFromCalendar: fromCalendar } },
     { returnDocument: "after", projection: { status: 1, statusUpdatedAt: 1 } }
   );
   if(!updatedUser) throw { status: 404, message: "User not found." };
@@ -119,7 +119,11 @@ export const resetStatusFromCalendar = async (userId) => {
   const groupIds = (user.groups || []).map((id) => id.toString());
   const busy = await isUserBusyAt(userId, groupIds, new Date());
 
-  return await updateStatus(userId, busy ? "busy" : "free");
+  let status = "free";
+  if (busy) {
+    status = "busy";
+  }
+  return await updateStatus(userId, status, true);
 };
 
 // friends only get to see who someone is and their status, nothing about their events
