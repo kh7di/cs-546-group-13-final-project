@@ -44,14 +44,8 @@
   gap: 1em;
 }
 
-.calendar-toolbar h1 {
-  margin: 0;
-  font-size: 1em;
-  font-weight: 600;
-  color: #555;
-}
-
-.calendar-toolbar h2 {
+.calendar-toolbar h2,
+#calendar-title {
   margin: 0.1em 0 0;
   font-size: 1.8em;
 }
@@ -60,6 +54,46 @@
   display: flex;
   flex-wrap: wrap;
   gap: 1em;
+}
+
+/* sits next to the arrows, black like the sign out button so it matches the rest of the app */
+.add-event-button {
+  border: 1px solid black;
+  border-radius: 8px;
+  background-color: black;
+  color: white;
+  padding: 0.5em 1em;
+  font-size: 0.95em;
+  cursor: pointer;
+}
+
+.add-event-button:hover {
+  background-color: #333;
+}
+
+/* the add personal event form's buttons, black and white instead of planning.css's blue (scoped to this dialog so the friend and profile pages keep theirs) */
+#event-dialog button {
+  border: 1px solid black;
+  border-radius: 8px;
+  background-color: black;
+  color: white;
+  padding: 0.5em 1em;
+  font-size: 0.95em;
+  cursor: pointer;
+}
+
+#event-dialog button:hover {
+  background-color: #333;
+}
+
+/* close is the secondary action, so it gets the white look of the arrow buttons */
+#event-dialog form[method='dialog'] button {
+  background-color: white;
+  color: black;
+}
+
+#event-dialog form[method='dialog'] button:hover {
+  background-color: #f0f0f0;
 }
 
 .calendar-nav,

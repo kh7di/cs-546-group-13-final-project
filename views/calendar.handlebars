@@ -11,18 +11,17 @@
 <main id="calendar-page" data-time-zone="{{timeZone}}">
   <div class="calendar-toolbar">
     <div>
-      <h1>Calendar</h1>
-      <button class="plan-button" id="add-event">Add personal event</button>
       <dialog id="event-dialog" aria-labelledby="event-title">
         <form method="dialog"><button>Close</button></form>
         <h2 id="event-title">Personal event</h2>
         {{> plan}}
       </dialog>
       {{> eventDialogs}}
-      <h2 id="calendar-title" aria-live="polite">&nbsp;</h2>
+      <h1 id="calendar-title" aria-live="polite">&nbsp;</h1>
     </div>
 
     <div class="calendar-controls">
+      <button type="button" class="add-event-button" id="add-event">Add personal event</button>
       <div class="calendar-nav">
         <button type="button" id="calendar-prev" aria-label="Previous">&lsaquo;</button>
         <button type="button" id="calendar-today">Today</button>
