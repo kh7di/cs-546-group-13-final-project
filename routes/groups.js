@@ -1,7 +1,7 @@
 import { Router } from "express";
 import * as helpers from "../helpers.js";
-import { getGroups, createGroup } from "../data/groups.js";
-import { getStatuses } from "../data/users.js";
+import { getGroups, createGroup, inviteToGroup, respondToGroupInvite } from "../data/groups.js";
+import { getStatuses, getFriendStatuses } from "../data/users.js";
 import { requireAuthentication } from "../middleware.js";
 import { getGroup } from "./groupMember.js";
 import { hasAnswered } from "../data/polls.js";
@@ -9,6 +9,26 @@ import { groupEvents, answerEvent, addComment } from "../data/groupEvents.js";
 import pollRoutes from "./polls.js";
 
 const groupRoutes = Router();
+
+const createGroupPageData = (friends, body, error) => {
+  let invited = [];
+  if (body && typeof body.invitees === "string") {
+    invited = [body.invitees];
+  } else if (body && Array.isArray(body.invitees)) {
+    invited = body.invitees;
+  }
+
+  return {
+    title: "Overlap | Create Group",
+    style: "forms.css",
+    groupName: body && typeof body.groupName === "string" ? body.groupName : "",
+    groupDescription: body && typeof body.groupDescription === "string" ? body.groupDescription : "",
+    friends: friends.map((friend) => ({ ...friend, invited: invited.includes(friend._id) })),
+    hasFriends: friends.length > 0,
+    error: error,
+    hasError: Boolean(error)
+  };
+};
 
 // GET / (/groups)
 groupRoutes.route("/").get(requireAuthentication, async (req, res) => {
@@ -27,49 +47,139 @@ groupRoutes.route("/").get(requireAuthentication, async (req, res) => {
 // GET /create (/groups/create)
 groupRoutes.route("/create")
   .get(requireAuthentication, async (req, res) => {
+    let friends = [];
     try{
-      return res.render("createGroup", {
-        title: "Overlap | Create Group",
-        style: "forms.css"
-      });
+      friends = await getFriendStatuses(req.session.user._id);
     } catch(e){
-      return res.status(500).json({error: "Create groups file missing."});
+      return res.status(500).render("error", {title: "Error", message: "Could not load your friends."});
     }
+    return res.render("createGroup", createGroupPageData(friends, {}, ""));
   })
   .post(requireAuthentication, async (req, res) => {
-    try{
-      helpers.verifyFieldsInObject(req.body, ["groupName", "groupDescription"]);
-    } catch(e){
-            console.log(e);
+    const body = req.body || {};
 
-      return res.status(400).render("error", {
-        title: "Overlap | Create Group",
-        error: e,
-        hasError: true
-      });
+    let friends = [];
+    try{
+      friends = await getFriendStatuses(req.session.user._id);
+    } catch(e){
+      return res.status(500).render("error", {title: "Error", message: "Could not load your friends."});
     }
 
-    let {groupName, groupDescription} = req.body;
+    try{
+      helpers.verifyFieldsInObject(body, ["groupName", "groupDescription"]);
+    } catch(e){
+      return res.status(400).render("createGroup", createGroupPageData(friends, body, e));
+    }
+
+    let {groupName, groupDescription, invitees} = body;
     try {
       groupName = helpers.validateGroupName(groupName);
       groupDescription = helpers.validateGroupDescription(groupDescription);
+      invitees = helpers.validateInvitees(invitees);
 
-      const groupCreated = await createGroup(groupName, groupDescription, req.session.user._id);
+      const groupCreated = await createGroup(groupName, groupDescription, req.session.user._id, invitees);
       if(groupCreated && groupCreated.groupCreated)
         return res.redirect("/profile");
-
-    } catch(err){ 
+      throw { status: 500, message: "Group creation failed." };
+    } catch(err){
       const status = err.status || 400;
       const errorMessage = typeof err === 'string' ? err : err.message || 'Group creation failed.';
-      console.log(err);
-      return res.status(status).render('createGroup', {
-        title: "Overlap | Create Group",
-        error: errorMessage,
-        hasError: true,
-        style: "forms.css"
-      })
+      return res.status(status).render("createGroup", createGroupPageData(friends, body, errorMessage));
     }
   });
+
+const isGroupOwner = (group, userId) => {
+  return Boolean(group.ownerId) && group.ownerId.toString() === userId;
+};
+
+const invitePageData = async (group, userId, body, error) => {
+  const friends = await getFriendStatuses(userId);
+  const memberIds = group.memberIds.map((memberId) => memberId.toString());
+  const invitedIds = (group.invites || []).map((invite) => invite.invitedUserId.toString());
+  const eligible = friends.filter((friend) => !memberIds.includes(friend._id) && !invitedIds.includes(friend._id));
+
+  let invited = [];
+  if (body && typeof body.invitees === "string") {
+    invited = [body.invitees];
+  } else if (body && Array.isArray(body.invitees)) {
+    invited = body.invitees;
+  }
+
+  return {
+    title: "Overlap | Invite to " + group.name,
+    style: "forms.css",
+    group: group,
+    friends: eligible.map((friend) => ({ ...friend, invited: invited.includes(friend._id) })),
+    hasFriends: eligible.length > 0,
+    error: error,
+    hasError: Boolean(error)
+  };
+};
+
+groupRoutes.route("/:groupId/invite")
+  .get(requireAuthentication, getGroup, async (req, res) => {
+    if (!isGroupOwner(req.group, req.session.user._id)) {
+      return res.status(403).render("error", {title: "Error", message: "Only the group owner can invite people."});
+    }
+    try {
+      return res.render("inviteToGroup", await invitePageData(req.group, req.session.user._id, {}, ""));
+    } catch (e) {
+      return res.status(500).render("error", {title: "Error", message: "Could not load your friends."});
+    }
+  })
+  .post(requireAuthentication, getGroup, async (req, res) => {
+    const group = req.group;
+    const userId = req.session.user._id;
+    const body = req.body || {};
+    if (!isGroupOwner(group, userId)) {
+      return res.status(403).render("error", {title: "Error", message: "Only the group owner can invite people."});
+    }
+
+    let invitees;
+    try {
+      invitees = helpers.validateNewInvitees(body.invitees);
+      await inviteToGroup(userId, group._id, invitees);
+    } catch (e) {
+      let status = 400;
+      let message = e;
+      if (typeof e !== "string") {
+        status = e && e.status ? e.status : 500;
+        message = e && e.message ? e.message : "Could not send the invites.";
+      }
+      try {
+        return res.status(status).render("inviteToGroup", await invitePageData(group, userId, body, message));
+      } catch (error) {
+        return res.status(500).render("error", {title: "Error", message: "Could not send the invites."});
+      }
+    }
+
+    return res.redirect("/groups/" + group._id);
+  });
+
+groupRoutes.post("/:groupId/invite/respond", requireAuthentication, async (req, res) => {
+  const body = req.body || {};
+  let groupId;
+  let response;
+  try {
+    groupId = helpers.verifyId(req.params.groupId);
+    response = helpers.validateInviteResponse(body.response);
+  } catch (e) {
+    return res.status(400).render("error", {title: "Error", message: e});
+  }
+
+  try {
+    const result = await respondToGroupInvite(req.session.user._id, groupId, response);
+    if (result.joined) {
+      return res.redirect("/groups/" + groupId);
+    }
+    return res.redirect("/profile");
+  } catch (e) {
+    if (typeof e === "string") {
+      return res.status(400).render("error", {title: "Error", message: e});
+    }
+    return res.status(500).render("error", {title: "Error", message: "Could not respond to the group invite."});
+  }
+});
 
 groupRoutes.get("/:groupId", requireAuthentication, getGroup, async (req, res) => {
   try {
@@ -89,6 +199,7 @@ groupRoutes.get("/:groupId", requireAuthentication, getGroup, async (req, res) =
       style: "profile.css",
       group: group,
       members: members,
+      isOwner: isGroupOwner(group, userId),
       events: events
     });
   } catch (e) {

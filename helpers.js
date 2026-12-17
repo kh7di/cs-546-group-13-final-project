@@ -173,6 +173,51 @@ export const verifyId = (id) => {
   // (ObjectId.isValid would also accept any 12 character string anyway)
   if(id.length !== 24 || [...id].some((char) => !"0123456789abcdefABCDEF".includes(char)))
     throw "Invalid MongoDB ID";                // not right mongodb format
-  
+
   return id;
+};
+
+export const validateInvitees = (invitees) => {
+  if(invitees === undefined || invitees === null)
+    return [];
+  if(typeof invitees === "string")
+    invitees = [invitees];
+  if(!Array.isArray(invitees))
+    throw "Invited friends must be a list.";
+
+  let cleaned = [];
+  for(const invitee of invitees){
+    let id;
+    try{
+      id = verifyId(invitee).toLowerCase();
+    } catch(e){
+      throw "Every invited friend must be one of your friends.";
+    }
+    if(cleaned.includes(id))
+      throw "You can't invite the same friend twice.";
+    cleaned.push(id);
+  }
+
+  return cleaned;
+};
+
+export const validateNewInvitees = (invitees) => {
+  invitees = validateInvitees(invitees);
+  if(invitees.length === 0)
+    throw "Choose at least one friend to invite.";
+
+  return invitees;
+};
+
+export const validateInviteResponse = (response) => {
+  if(!response)
+    throw "Choose to join or decline the group.";
+  if(typeof response !== "string")
+    throw "Invite response must be a string.";
+
+  response = response.trim().toLowerCase();
+  if(!["accept", "decline"].includes(response))
+    throw "Invite response must be accept or decline.";
+
+  return response;
 };

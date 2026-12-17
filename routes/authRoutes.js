@@ -3,7 +3,7 @@ import { Router } from "express";
 import * as helpers from "../helpers.js";
 import { createUser, authenticateUser, getFriendStatuses } from "../data/users.js";
 import { requireAuthentication, redirectIfAuthenticated } from "../middleware.js"
-import { getGroups } from "../data/groups.js"
+import { getGroups, getGroupInvites } from "../data/groups.js"
 import { getWeekSchedule } from "../data/events.js";
 // plan:
 // GET homepage, signup page, login page, sign out page
@@ -151,6 +151,7 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
   try{
     const {requests,plans} = await inbox(account._id);
     const groups = await getGroups(account._id);
+    const groupInvites = await getGroupInvites(account._id);
     const status = account.status || "free";
     return res.render("profile", {
       title: "Overlap | Profile",
@@ -170,6 +171,8 @@ authRoutes.route('/profile').get(requireAuthentication, async (req, res) => {
       friendCount: friends.length,
       groups,
       groupCount: groups.length,
+      groupInvites: groupInvites,
+      hasGroupInvites: groupInvites.length > 0,
       incomingCount: requests.filter(request => request.incoming).length,
       outgoingCount: requests.filter(request => !request.incoming).length,
       weekDays: weekDays

@@ -1,25 +1,37 @@
 <main id="creategroup-page">
   <div>
     <h1>Create a Group</h1>
-    {{#if hasError}} <!-- for route/server-side errors -->
-    <div id="errors-wrapper" class="error">{{error}}</div>
-    {{else}}        <!-- for client-side errors-->
-    <div id="errors-wrapper" class="error" hidden>
-      <ul id="errorList"></ul>
+    <div id="errors-wrapper" class="error"{{#unless hasError}} hidden{{/unless}}>
+      <ul id="errorList">
+        {{#if hasError}}<li class="error">{{error}}</li>{{/if}}
+      </ul>
     </div>
-    {{/if}}
     <!-- this was how i displayed the client/server errors in lab 10 but i dont like how it looks so ill prob change it -->
 
     <form id="creategroup-form" name="creategroup-form" method="POST" action="/groups/create">
 
       <label for="groupName">Group Name</label>
-        <input id="groupName" type="text" name="groupName">
+        <input id="groupName" type="text" name="groupName" value="{{groupName}}">
 
       <label for="groupDescription">Group Description</label>
-        <input id="groupDescription" type="text" name="groupDescription">
+        <input id="groupDescription" type="text" name="groupDescription" value="{{groupDescription}}">
+
+      <fieldset class="invite-friends">
+        <legend>Invite Friends (optional)</legend>
+        {{#if hasFriends}}
+          {{#each friends}}
+            <div class="invite-friend">
+              <input type="checkbox" id="invite-{{this._id}}" name="invitees" value="{{this._id}}"{{#if this.invited}} checked{{/if}}>
+              <label for="invite-{{this._id}}">{{this.firstName}} {{this.lastName}} <span class="invite-username">@{{this.username}}</span></label>
+            </div>
+          {{/each}}
+        {{else}}
+          <p>You don't have any friends to invite yet. You can still create the group.</p>
+        {{/if}}
+      </fieldset>
 
       <label for="submitButton"></label>
-        <input type="submit" id="submitButton" name="submitButton" value="Create Group"> 
+        <input type="submit" id="submitButton" name="submitButton" value="Create Group">
     </form>
   </div>
   <p class="link-to-page">Or, <a href="/profile">go back to your profile</a></p>

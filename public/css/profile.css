@@ -479,3 +479,31 @@ ul.day-events {
   font-size: 0.85em;
   font-weight: 400;
 }
+.group-invites-heading{
+  margin: 1em 0 0.25em;
+  font-size: 1em;
+}
+
+.group-invite-list{
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.group-invite-list li{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0;
+}
+
+.group-invite-list form{
+  margin: 0;
+}
+
+.group-invite-list .event-actions button{
+  padding: 0.2rem 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1;
+}

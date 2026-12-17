@@ -116,7 +116,22 @@
       {{else}}
       <p>You are in no groups!</p>
       {{/if}}
-      
+
+      {{#if hasGroupInvites}}
+        <h3 class="group-invites-heading">Group Invites</h3>
+        <ul class="group-invite-list">
+          {{#each groupInvites}}
+            <li>
+              <span><strong>{{this.name}}</strong> <span class="muted">from @{{this.invitedBy}}</span></span>
+              <form method="POST" action="/groups/{{this.groupId}}/invite/respond" class="event-actions">
+                <button type="submit" name="response" value="accept" class="accept-event" title="Join" aria-label="Join {{this.name}}">&#10003;</button>
+                <button type="submit" name="response" value="decline" class="decline-event" title="Decline" aria-label="Decline the invite to {{this.name}}">&#10005;</button>
+              </form>
+            </li>
+          {{/each}}
+        </ul>
+      {{/if}}
+
     </section>
   </aside>
 
