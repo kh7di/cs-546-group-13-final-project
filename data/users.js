@@ -53,7 +53,13 @@ export const createUser = async (firstName, lastName, username, email, password,
     groups: []
   }
 
-  const insertInfo = await usersCollection.insertOne(user);
+  let insertInfo;
+  try {
+    insertInfo = await usersCollection.insertOne(user);
+  } catch (error) {
+    if (error.code === 11000) throw {status:400, message:'Username or email is taken.'};
+    throw error;
+  }
   if(!insertInfo.acknowledged || !insertInfo.insertedId)
     throw { status: 500, message: "Could not create user." };
   

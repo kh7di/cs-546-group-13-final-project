@@ -28,7 +28,7 @@
           <button type="submit">Update</button>
         </div>
         <button type="button" id="status-reset" class="status-reset" aria-describedby="status-reset-hint">Reset to calendar</button>
-        <p id="status-reset-hint" class="status-hint">Busy if you have an event right now, free if you don't.</p>
+        <p id="status-reset-hint" class="status-hint">Busy or Away blocks the next hour in Scheduler. Reset uses your confirmed events.</p>
         <p id="status-error" class="status-error" role="alert" hidden></p>
       </form>
       <dl>
@@ -67,7 +67,7 @@
         <label for="friend-username" class="visually-hidden">Friend’s username</label>
         <div class="send-request-row">
           <input id="friend-username" name="username" placeholder="Friend’s username" required maxlength="15" minlength="5">
-          <button>Send</button>
+          <button type="submit">Send</button>
         </div>
         <p role="alert"></p>
       </form>
@@ -83,8 +83,8 @@
               <strong>@{{username}}</strong>
               <div class="event-actions">
 
-                <button value="accept" class="accept-event" title="Accept" aria-label="Accept friend request from @{{username}}">&#10003;</button>
-                <button value="decline" class="decline-event" title="Decline" aria-label="Decline friend request from @{{username}}">&#10005;</button>
+                <button type="submit" value="accept" class="accept-event" title="Accept" aria-label="Accept friend request from @{{username}}">&#10003;</button>
+                <button type="submit" value="decline" class="decline-event" title="Decline" aria-label="Decline friend request from @{{username}}">&#10005;</button>
               </div>
             </div>
             <p role="alert"></p>
@@ -195,8 +195,8 @@
           <p data-start="{{start}}" data-end="{{end}}"></p>
           {{#if incoming}}
             <div class="event-actions">
-              <button value="join" class="accept-event" aria-label="Accept {{name}} with @{{username}}">Accept</button>
-              <button value="pass" class="decline-event" aria-label="Decline {{name}} with @{{username}}">Decline</button>
+              <button type="submit" value="join" class="accept-event" aria-label="Accept {{name}} with @{{username}}">Accept</button>
+              <button type="submit" value="pass" class="decline-event" aria-label="Decline {{name}} with @{{username}}">Decline</button>
             </div>
           {{else}}Awaiting reply{{/if}}
           <p role="alert"></p>
