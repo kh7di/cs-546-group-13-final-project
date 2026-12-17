@@ -177,3 +177,68 @@ if(checkGroups){
   }
 }
 console.log('Time zone persistence, edits, availability and shared UTC poll times passed');
+
+if (checkGroups) {
+  const owner = await login('kazii');
+  const member = await login('khadi');
+  const groupId = groupPath.split('/').pop();
+  const scheduler = '/scheduler/group-' + groupId;
+  const polls = groupPath + '/polls';
+  const poll = polls + '/' + groupId + '-1';
+  const vote = {action:'vote',choice:'1'};
+  await call(c, poll, vote, 302);
+  await call(c, poll, vote, 400);
+  await call(c, poll, {...vote,action:'remove'}, 302);
+  await call(c, poll, vote, 302);
+  const close = {action:'close',choice:'1',minimum:'2'};
+  await call(c, poll, close, 403);
+  // The demo account is outside this group. Its event must not affect group results.
+  await post(a, {...personal,unit:''});
+  const warning = await call(a, poll, close, 409);
+  assert.match(warning, /Schedule anyway/);
+  await call(a, poll, {...close,override:'yes'}, 302);
+  const group = await call(c,groupPath);
+  const responsePath = group.split('<h3>Zone test</h3>')[1].match(/action="([^"]+\/events\/\w+)"/)[1];
+  await call(b,responsePath,{action:'accept'},404);
+  await call(c,responsePath,{action:'decline'},302);
+  await call(c,responsePath,{action:'accept'},400);
+  await call(member,responsePath,{action:'accept'},302);
+  await call(member,responsePath,{action:'comment',comment:'Bring notes & slides'},302);
+  const confirmed = await call(a,groupPath);
+  assert.match(confirmed,/Zone test[\s\S]*?confirmed/);
+  assert.ok(confirmed.includes('Bring notes &amp; slides'));
+  assert.ok(!confirmed.includes('Private class'));
+  const save = {name:'Review session',description:'',location:'',start:personal.start,end:personal.end,minimum:'4'};
+  await call(a,scheduler+'/save',save,409);
+  await call(a,scheduler+'/save',{...save,override:'yes'},302);
+  const eventPath = (await call(c,groupPath)).split('<h3>Review session</h3>')[1].match(/action="([^"]+\/events\/\w+)"/)[1];
+  await call(c,eventPath,{action:'decline'},302);
+  assert.ok(!(await call(a,groupPath)).includes('<h3>Review session</h3>'));
+  const invitePath = (await profile(a)).match(/action="(\/groups\/\w+\/invite\/respond)"/)[1];
+  await call(a,invitePath,{response:'decline'},302);
+  const club = invitePath.split('/invite')[0];
+  await call(owner,club+'/invite',{invitees:id},302);
+  await call(a,invitePath,{response:'accept'},302);
+  assert.ok((await call(a,club)).includes('@dheeresha'));
+  await call(a,club+'/invite',undefined,403);
+  console.log('Poll voting, conflict override, thresholds, comments and group membership passed');
+}
+
+await call('', '/signup', {...signup, username:'ZONECHECK', email:'another@example.com'}, 400);
+await call('', '/signup', {...signup, username:'othername', email:'ZONECHECK@EXAMPLE.COM'}, 400);
+await call('', '/api/events', undefined, 401);
+await call(a,'/api/events?from=2027-02-30&to=2027-03-10',undefined,400);
+await call(a,'/api/events?from=2027-01-01&to=2027-06-01',undefined,400);
+const status = await fetch(url+'/api/users/me/status',{
+  method:'PATCH',headers:{cookie:a,'Content-Type':'application/json'},
+  body:JSON.stringify({status:'away'})
+});
+assert.equal(status.status,200);
+const now = new Date();
+const blocked = await call(a,'/scheduler/me/search',{
+  from:now.toISOString(),to:new Date(+now+1800000).toISOString(),minutes:'20'
+});
+assert.ok(blocked.includes('No shared opening fits'));
+await call(a,'/signout');
+await call(a,'/api/events',undefined,401);
+console.log('Duplicate accounts, protected routes, invalid ranges, manual status and logout passed');
