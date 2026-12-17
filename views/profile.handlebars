@@ -59,21 +59,49 @@
 
     <section class="card">
       <h2>Friend Requests</h2>
+      <form class="planner" id="send-request" data-action="send">
+
+        <label for="friend-username" class="visually-hidden">Friend’s username</label>
+        <div class="send-request-row">
+          <input id="friend-username" name="username" placeholder="Friend’s username" required maxlength="15" minlength="5">
+          <button>Send</button>
+        </div>
+        <p role="alert"></p>
+      </form>
+
+
       <ul class="stat-list">
         <li><span>Incoming</span><span class="count">{{incomingCount}}</span></li>
+      </ul>
+      {{#each requests}}
+        {{#if incoming}}
+          <form class="planner friend-request" data-id="{{id}}">
+            <div class="friend-request-row">
+              <strong>@{{username}}</strong>
+              <div class="event-actions">
+
+                <button value="accept" class="accept-event" title="Accept" aria-label="Accept friend request from @{{username}}">&#10003;</button>
+                <button value="decline" class="decline-event" title="Decline" aria-label="Decline friend request from @{{username}}">&#10005;</button>
+              </div>
+            </div>
+            <p role="alert"></p>
+          </form>
+        {{/if}}
+      {{/each}}
+
+      <ul class="stat-list">
         <li><span>Outgoing</span><span class="count">{{outgoingCount}}</span></li>
       </ul>
-      <form class="planner" data-action="send">
-        <label>Friend’s username <input name="username" required maxlength="15" minlength="5"></label>
-        <button>Send request</button><p role="alert"></p>
-      </form>
       {{#each requests}}
-        <form class="planner" data-id="{{id}}">
-          <strong>@{{username}}</strong>
-          {{#if incoming}}<button value="accept">Accept</button> <button value="decline">Decline</button>
-          {{else}}Request sent{{/if}}
-          <p role="alert"></p>
-        </form>
+        {{#unless incoming}}
+          <form class="planner friend-request" data-id="{{id}}">
+            <div class="friend-request-row">
+              <strong>@{{username}}</strong>
+              <span class="muted">Request sent</span>
+            </div>
+            <p role="alert"></p>
+          </form>
+        {{/unless}}
       {{/each}}
     </section>
 
@@ -144,10 +172,14 @@
     <section class="card">
       <h2>Quick planning invitations</h2>
       {{#each plans}}
-        <form class="planner" data-id="{{id}}">
+        <form class="planner plan-invite" data-id="{{id}}">
           <strong>{{name}} with @{{username}}</strong>
           <p data-start="{{start}}" data-end="{{end}}"></p>
-          {{#if incoming}}<button value="join">Accept</button> <button value="pass">Decline</button>
+          {{#if incoming}}
+            <div class="event-actions">
+              <button value="join" class="accept-event" aria-label="Accept {{name}} with @{{username}}">Accept</button>
+              <button value="pass" class="decline-event" aria-label="Decline {{name}} with @{{username}}">Decline</button>
+            </div>
           {{else}}Awaiting reply{{/if}}
           <p role="alert"></p>
         </form>
