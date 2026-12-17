@@ -41,7 +41,7 @@ if(signupForm){
 
     try{
       confirmPassword = helpers.validatePassword(confirmPassword);
-    } catch(err){ }
+    } catch(err){ collectErrors.push("Check your confirmation password."); }
 
     if(password !== confirmPassword) collectErrors.push("Passwords must match.");
 

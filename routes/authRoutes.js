@@ -1,3 +1,4 @@
+import {checkZone} from '../public/js/zones.js';
 import {inbox} from '../data/planning.js';
 import { Router } from "express";
 import * as helpers from "../helpers.js";
@@ -57,7 +58,8 @@ authRoutes.route("/signup")
       confirmPassword = helpers.validatePassword(confirmPassword);
       if(password !== confirmPassword)  throw { status: 400, message: "Passwords must match." };
       
-      const userCreated = await createUser(firstName, lastName, username, email, password);
+      const timeZone = checkZone(req.body.timeZone === undefined ? 'UTC' : req.body.timeZone);
+      const userCreated = await createUser(firstName, lastName, username, email, password, timeZone);
       if(userCreated && userCreated.userCreated)
         return res.redirect("/login");
 
@@ -67,6 +69,7 @@ authRoutes.route("/signup")
 
       return res.status(status).render('signup', {
         title: "Overlap | Sign Up",
+        selectedZone: typeof req.body.timeZone === 'string' ? req.body.timeZone : '',
         error: errorMessage,
         hasError: true,
         style: "forms.css"
@@ -94,7 +97,8 @@ authRoutes.route("/login")
       username = helpers.validateUsername(username);
       password = helpers.verifyLoginPassword(password);
 
-      signedIn = await authenticateUser(username, password);
+      const detectedZone = checkZone(req.body.timeZone === undefined ? 'UTC' : req.body.timeZone);
+      signedIn = await authenticateUser(username, password, detectedZone);
     } catch(e){
       if(typeof e === "string"){
         return res.status(400).render("login", {

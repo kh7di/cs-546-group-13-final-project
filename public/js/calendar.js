@@ -1,3 +1,6 @@
+import {zone} from './localInputs.js';
+import {DateTime} from './luxon.mjs';
+import {midnight} from './zones.js';
 // CALENDAR PAGE
 // draws the month/week grid in the user's time zone and fills it with events from GET /api/events.
 // days in the grid are "plain dates": a Date at utc midnight that only stands for a calendar day,
@@ -10,16 +13,6 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MAX_CHIPS_PER_MONTH_CELL = 3;
 
 // ---- time zone helpers ----
-
-const isValidTimeZone = (timeZone) => {
-  if (typeof timeZone !== 'string' || timeZone.trim() === '') return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: timeZone });
-    return true;
-  } catch (e) {
-    return false;
-  }
-};
 
 // the year/month/day/hour/minute/second an instant shows up as in that time zone
 const getZonedParts = (date, timeZone) => {
@@ -40,26 +33,8 @@ const getZonedParts = (date, timeZone) => {
   return parts;
 };
 
-// how far ahead of utc the time zone is at that instant, in ms (new york in winter is -5 hours)
-const getOffsetMs = (date, timeZone) => {
-  const parts = getZonedParts(date, timeZone);
-  const asIfUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
-  // the formatter drops milliseconds, so drop them here too before comparing
-  return asIfUtc - Math.floor(date.getTime() / 1000) * 1000;
-};
-
-// the real instant when a plain date starts (midnight) in the time zone
-const startOfDayIn = (plainDate, timeZone) => {
-  const guess = plainDate.getTime();
-  const firstOffset = getOffsetMs(new Date(guess), timeZone);
-  let result = guess - firstOffset;
-  // if daylight saving changes between the guess and the answer, the second offset is the right one
-  const secondOffset = getOffsetMs(new Date(result), timeZone);
-  if (secondOffset !== firstOffset) result = guess - secondOffset;
-  return new Date(result);
-};
-
-// ---- plain date helpers ----
+// The first instant of a local day can differ from midnight at a clock change.
+const startOfDayIn = (day, zone) => midnight(DateTime, day, zone);
 
 const makePlainDate = (year, month, day) => new Date(Date.UTC(year, month - 1, day));
 
@@ -115,6 +90,10 @@ const formatTime = (date, timeZone) => new Intl.DateTimeFormat('en-US', { hour: 
 // "10:00 – 11:15 AM". formatRange puts dates on both sides when the end is midnight (the next day),
 // so those get joined by hand instead
 const formatTimeRange = (start, end, dayEnd, timeZone) => {
+  const a = DateTime.fromJSDate(start, {zone:timeZone});
+  const b = DateTime.fromJSDate(end, {zone:timeZone});
+  if (a.offset !== b.offset || a.getPossibleOffsets().length > 1 || b.getPossibleOffsets().length > 1)
+    return a.toFormat('h:mm a ZZZZ') + ' – ' + b.toFormat('h:mm a ZZZZ');
   if (end < dayEnd) {
     return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).formatRange(start, end);
   }
@@ -148,12 +127,8 @@ if (page) {
   const monthButton = document.getElementById('view-month');
   const weekButton = document.getElementById('view-week');
 
-  // the profile's zone wins. if it's missing or not a real zone, use the browser's and say so
-  const savedZone = page.dataset.timeZone;
-  const timeZone = isValidTimeZone(savedZone) ? savedZone : Intl.DateTimeFormat().resolvedOptions().timeZone;
-  zoneNote.textContent = isValidTimeZone(savedZone)
-    ? `Times are shown in ${timeZone}.`
-    : `Your profile has no valid time zone, so times are shown in this browser's zone (${timeZone}).`;
+  const timeZone = zone;
+  zoneNote.textContent = 'Times are shown in ' + timeZone + '.';
 
   // remembers month vs week between visits
   const savedView = window.localStorage.getItem('calendarView');

@@ -1,12 +1,12 @@
 {{!-- edit and remove dialogs for personal events, used by the calendar and the profile's week card.
      public/js/eventActions.js opens them, public/js/planning.js sends them --}}
 <dialog id="edit-dialog" class="event-dialog" aria-labelledby="edit-title">
-  <form method="dialog"><button>Close</button></form>
+  <form method="dialog"><button type="submit">Close</button></form>
   <h2 id="edit-title">Edit event</h2>
   {{> plan edit=true}}
 </dialog>
 <dialog id="remove-dialog" class="event-dialog" aria-labelledby="remove-title">
-  <form method="dialog"><button>Cancel</button></form>
+  <form method="dialog"><button type="submit">Cancel</button></form>
   <h2 id="remove-title">Remove event</h2>
   <form class="planner" data-action="remove">
     <p class="summary"></p>
@@ -17,6 +17,6 @@
         <option value="all">All occurrences</option>
       </select>
     </label>
-    <button>Confirm removal</button><p role="alert"></p>
+    <button type="submit">Confirm removal</button><p role="alert"></p>
   </form>
 </dialog>

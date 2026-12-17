@@ -40,3 +40,7 @@ header,footer {
   align-self: center;
   align-items: center;
 }
+:focus-visible { outline: 3px solid #2854a5; outline-offset: 3px; }
+summary { cursor: pointer; }
+details { min-width: 0; overflow-wrap: anywhere; }
+details ul { padding-inline-start: 1.2rem; }

@@ -54,7 +54,7 @@ const main = async () => {
       username: "aarnav",
       email: "aarnav@gmail.com",
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
-      timeZone: "America/New_York",
+      timeZone: "Asia/Kolkata",
       status: "busy",
       statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [khadiId, dheereshaId, kaziId],
@@ -94,7 +94,7 @@ const main = async () => {
       username: "kazii",
       email: "kazi@gmail.com",
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
-      timeZone: "America/New_York",
+      timeZone: "America/Los_Angeles",
       status: "away",
       statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [khadiId, aarnavId, dheereshaId],
@@ -114,7 +114,7 @@ const main = async () => {
       username: "thejohn",
       email: "john@gmail.com",
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
-      timeZone: "America/New_York",
+      timeZone: "Asia/Tokyo",
       status: "away",
       statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [janeId],
@@ -144,7 +144,7 @@ const main = async () => {
       username: "jjane",
       email: "jane@gmail.com",
       hashedPassword: "$2a$12$CBSMgc3q/mujuaGqJNOuyu33TZ6PyJgpbit2zLdAtjptZRLDvk9l.",
-      timeZone: "America/New_York",
+      timeZone: "Europe/London",
       status: "busy",
       statusUpdatedAt: new Date("2026-12-14T15:00:00.000Z"),
       friends: [johnId],
@@ -357,6 +357,37 @@ const main = async () => {
   lunch.end = new Date(+tomorrow+3600000);
   lunch.accepted = [khadiId];
   lunch.declined = [];
+  // Relative dates keep the walkthrough useful even after the semester ends.
+  const hours = n => new Date(+tomorrow + n * 3600000);
+  const options = [48,72].map(n => ({
+    start:hours(n).toISOString(), end:hours(n+1).toISOString(), votes:[String(khadiId)]
+  }));
+  groupData[0].polls = [{
+    _id:String(groupOne)+'-0', name:'Study session', creatorId:String(dheereshaId),
+    creatorName:'dheeresha', closed:false, description:'Review the practice problems',
+    location:'Library', options
+  }];
+  groupData[0].pollVersion = 1;
+  groupData.push({
+    _id:new ObjectId(), name:'StudyBuddies', description:'Weekly study group',
+    ownerId:kaziId, members:[{_id:new ObjectId(),userId:kaziId,role:'owner',joinedAt:new Date()}],
+    invites:[{_id:new ObjectId(),invitedUserId:dheereshaId,invitedBy:kaziId,createdAt:new Date()}],
+    createdAt:new Date()
+  });
+  userData.find(person => person._id.equals(kaziId)).groups.push(groupData.at(-1)._id);
+  eventData.push({
+    _id:new ObjectId(), name:'Project check-in', type:'group', groupId:groupOne,
+    creatorId:khadiId, participants:[khadiId,kaziId,dheereshaId,aarnavId],
+    accepted:[khadiId], declined:[], minAccept:2,numAccept:1,status:'tentative',
+    comments:[{userId:khadiId,username:'khadi',text:'Please bring your demo notes.'}],
+    start:hours(24),end:hours(25),recurring:null,location:'Library'
+  },{
+    _id:new ObjectId(), name:'Office hours', type:'personal',creatorId:dheereshaId,
+    participants:[dheereshaId],start:hours(2),end:hours(3),status:'confirmed',
+    recurring:{frequency:1,unit:'week',zone:'America/New_York',until:hours(24*28),exceptions:[]}
+  });
+  await usersCollection.createIndex({username:1},{unique:true});
+  await usersCollection.createIndex({email:1},{unique:true});
   const insertUsers = await usersCollection.insertMany(userData);
   if (!insertUsers.acknowledged || insertUsers.insertedCount !== userData.length) throw 'Could not seed users';
   console.log(`Done seeding database with ${userData.length} users`);

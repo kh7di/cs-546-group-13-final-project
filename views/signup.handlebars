@@ -1,15 +1,9 @@
 <main id="signup-page">
   <div>
     <h1>Sign Up</h1>
-    {{#if hasError}} <!-- for route/server-side errors -->
-    <div id="errors-wrapper" class="error">{{error}}</div>
-    {{else}}        <!-- for client-side errors-->
-    <div id="errors-wrapper" class="error" hidden>
-      <ul id="errorList"></ul>
+    <div id="errors-wrapper" class="error" role="alert" {{#unless hasError}}hidden{{/unless}}>
+      <ul id="errorList">{{#if hasError}}<li>{{error}}</li>{{/if}}</ul>
     </div>
-    {{/if}}
-    <!-- this was how i displayed the client/server errors in lab 10 but i dont like how it looks so ill prob change it -->
-
     <form id="signup-form" name="signup-form" method="POST" action="/signup">
       <div class="name-div">
         <div>
@@ -22,19 +16,19 @@
         </div>
       </div>
     
+      {{> zonePicker}}
       <label for="username">Username</label>
         <input id="username" type="text" name="username">
 
       <label for="email">Email</label>
         <input id="email" type="text" name="email">
-      <!-- timezone dropdown ? -->
+
       <label for="password">Password</label>
         <input id="password" type="password" name="password">
 
       <label for="confirmPassword">Confirm Password</label>
         <input id="confirmPassword" type="password" name="confirmPassword">
 
-      <label for="submitButton"></label>
         <input type="submit" id="submitButton" name="submitButton" value="Create Account"> 
     </form>
   </div>

@@ -1,3 +1,5 @@
+import {statusBlock} from './availability.js';
+import {midnight, zoneOrUTC} from '../public/js/zones.js';
 import {DateTime} from 'luxon';
 import { ObjectId } from 'mongodb';
 import { events, users, groups } from '../config/mongoCollections.js';
@@ -71,7 +73,10 @@ export const expandOccurrences = (event, from, to) => {
     const earliest = DateTime.fromMillis(earliestMs, {zone:recurring.zone});
     const index = Math.max(0, Math.floor(earliest.diff(first,unit).as(unit)/frequency)-1);
     for (let k=index; k<index+MAX_STEPS; k++) {
-      const next = first.plus({[unit]:k*frequency});
+      // Keep the selected first instant. Later repeats use the earlier offset
+      // during a fold and advance by the gap for a missing local hour.
+      const candidate = first.plus({[unit]:k*frequency});
+      const next = k === 0 ? first : candidate.getPossibleOffsets().sort((a,b) => +a - +b)[0];
       if (+next > lastStartMs) break;
       if ((unit === 'month' || unit === 'year') && next.day !== first.day) continue;
       consider(+next);
@@ -177,7 +182,8 @@ export const isUserBusyAt = async (userId, groupIds, time) => {
 
   // a 1ms window is "right now"
   const momentEnd = new Date(time.getTime() + 1);
-  return candidates.some((event) => expandOccurrences(event, time, momentEnd).length > 0);
+  return candidates.some(event => !(event.declined || []).some(id => String(id) === userId)
+    && expandOccurrences(event, time, momentEnd).length > 0);
 };
 
 // every occurrence on the user's calendar inside [from, to), sorted by start time. used by the calendar page.
@@ -187,6 +193,7 @@ export const getCalendarEvents = async (userId, from, to) => {
   checkDate(from, 'From');
   checkDate(to, 'To');
   if (to.getTime() <= from.getTime()) throw 'The end of the range must be after the start.';
+  if (+to - +from > 62 * DAY_MS) throw 'Choose a range of 62 days or less.';
 
   let user = undefined;
   try {
@@ -282,6 +289,7 @@ export const getCalendarEvents = async (userId, from, to) => {
       series = {
         start: new Date(event.start).toISOString(),
         end: new Date(event.end).toISOString(),
+        zone: event.recurring ? event.recurring.zone || 'UTC' : '',
         unit: event.recurring ? event.recurring.unit : '',
         frequency: event.recurring ? event.recurring.frequency : 1,
         until: event.recurring && event.recurring.until ? new Date(event.recurring.until).toISOString() : ''
@@ -295,6 +303,7 @@ export const getCalendarEvents = async (userId, from, to) => {
         }
       }
     }
+    if (declined) continue;
     for (const occurrence of expandOccurrences(event, from, to)) {
       calendarEvents.push({
         declined: declined,
@@ -321,21 +330,10 @@ export const getCalendarEvents = async (userId, from, to) => {
 };
 
 // ---- time zone helpers for the profile's "this week" card ----
-// same math as public/js/calendar.js, the browser can't import server files so it's copied here
+// Calendar and profile share the same local day boundaries.
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TYPE_CLASSES = { personal: 'personal', group: 'group', quick_planning: 'quick-plan' };
-
-// a bad or missing time zone falls back to the server's own, same as before
-const pickTimeZone = (timeZone) => {
-  if (typeof timeZone === 'string' && timeZone.trim() !== '') {
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone: timeZone.trim() });
-      return timeZone.trim();
-    } catch (e) {}
-  }
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-};
 
 const getZonedParts = (date, timeZone) => {
   const formatter = new Intl.DateTimeFormat('en-US', {
@@ -355,28 +353,17 @@ const getZonedParts = (date, timeZone) => {
   return parts;
 };
 
-const getOffsetMs = (date, timeZone) => {
-  const parts = getZonedParts(date, timeZone);
-  const asIfUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
-  return asIfUtc - Math.floor(date.getTime() / 1000) * 1000;
-};
-
-// plainDate is a utc midnight standing for a calendar day, this gives the real instant that day starts in the zone
-const startOfDayIn = (plainDate, timeZone) => {
-  const guess = plainDate.getTime();
-  const firstOffset = getOffsetMs(new Date(guess), timeZone);
-  let result = guess - firstOffset;
-  // daylight saving can change between the guess and the answer
-  const secondOffset = getOffsetMs(new Date(result), timeZone);
-  if (secondOffset !== firstOffset) result = guess - secondOffset;
-  return new Date(result);
-};
+const startOfDayIn = (day, zone) => midnight(DateTime, day, zone);
 
 const formatTime = (date, timeZone) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).format(date);
 
 // "10:00 – 11:15 AM". formatRange puts dates on both sides when the end is midnight (the next day),
 // so those get joined by hand instead
 const formatTimeRange = (start, end, dayEnd, timeZone) => {
+  const a = DateTime.fromJSDate(start, {zone:timeZone});
+  const b = DateTime.fromJSDate(end, {zone:timeZone});
+  if (a.offset !== b.offset || a.getPossibleOffsets().length > 1 || b.getPossibleOffsets().length > 1)
+    return a.toFormat('h:mm a ZZZZ') + ' – ' + b.toFormat('h:mm a ZZZZ');
   if (end < dayEnd) {
     return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timeZone }).formatRange(start, end);
   }
@@ -397,7 +384,7 @@ const getTimeLabel = (start, end, dayStart, dayEnd, timeZone) => {
 // used by the "this week" card on the profile
 export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
   checkDate(now, 'Now');
-  timeZone = pickTimeZone(timeZone);
+  timeZone = zoneOrUTC(timeZone);
 
   const todayParts = getZonedParts(now, timeZone);
   const today = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day));
@@ -462,3 +449,29 @@ export const getWeekSchedule = async (userId, timeZone, now = new Date()) => {
   }
   return week;
 };
+
+// Combine adjacent blocks so the group never sees individual event details.
+export async function busyTimes(id, from, to) {
+  const person = await (await users()).findOne({_id:new ObjectId(checkIds(id, []))}, {
+    projection:{status:1, statusFromCalendar:1, statusUpdatedAt:1}
+  });
+  if (!person) throw 'Member not found.';
+  const calendar = await getCalendarEvents(id, from, to);
+  const blocks = calendar.filter(event => !event.declined)
+    .map(event => ({start:Date.parse(event.start), end:Date.parse(event.end)}));
+  const manual = statusBlock(person);
+  if (manual) blocks.push(manual);
+  blocks.sort((a,b) => a.start - b.start);
+  const result = [];
+  for (const block of blocks) {
+    const start = Math.max(+from,block.start);
+    const end = Math.min(+to,block.end);
+    if (end <= start) continue;
+    const previous = result.at(-1);
+    if (previous && start <= previous.end) previous.end = Math.max(previous.end,end);
+    else result.push({start,end});
+  }
+  return result.map(block => ({
+    start:new Date(block.start).toISOString(), end:new Date(block.end).toISOString()
+  }));
+}

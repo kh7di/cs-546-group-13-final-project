@@ -1,10 +1,8 @@
-import { checkPoll, checkComment } from "./pollChecks.js";
+import { checkPoll, checkComment, checkMinimum } from "./pollChecks.js";
 import { DateTime } from './luxon.mjs';
 import { checkPlan } from './planChecks.js';
 
-const saved = document.body.dataset.zone;
-const zone = saved && DateTime.now().setZone(saved).isValid ? saved : DateTime.local().zoneName;
-const format = (iso) => DateTime.fromISO(iso, { zone }).toLocaleString(DateTime.DATETIME_MED);
+import {localTime, zone, format} from './localInputs.js';
 
 for (const label of document.querySelectorAll('.zone')) label.textContent = zone;
 for (const range of document.querySelectorAll('[data-start][data-end]')) {
@@ -15,13 +13,6 @@ for (const range of document.querySelectorAll('[data-start][data-end]')) {
 document.querySelector('#add-event')?.addEventListener('click', () => {
   document.querySelector('#event-dialog').showModal();
 });
-
-function localTime(value) {
-  const time = DateTime.fromISO(value, { zone });
-  if (!time.isValid || time.toFormat("yyyy-MM-dd'T'HH:mm") !== value)
-    throw 'Choose a valid local time. Check the daylight saving change.';
-  return time.toJSDate().toISOString();
-}
 
 for (const form of document.querySelectorAll('.planner')) {
   const unit = form.elements.unit;
@@ -41,13 +32,12 @@ for (const form of document.querySelectorAll('.planner')) {
       data.id = form.dataset.id;
       if (data.action === 'remove') data.start = form.dataset.start;
       if (['personal', 'invite', 'edit'].includes(data.action)) {
-        data.zone = zone;
+        data.zone = form.dataset.zone || zone;
         data.unit = data.unit || '';
-        data.start = localTime(data.start);
-        data.end = localTime(data.end);
-        // An untouched last date keeps its exact time, so occurrences removed later that day stay removed.
+        data.start = localTime(form.elements.start);
+        data.end = localTime(form.elements.end);
         if (data.until && data.until === form.dataset.untilDay) data.until = form.dataset.until;
-        else data.until = data.until ? localTime(data.until + 'T23:59') : '';
+        else data.until = data.until ? DateTime.fromISO(data.until, {zone:data.zone}).endOf('day').toUTC().toISO() : '';
       }
       checkPlan(data);
       buttons.forEach((button) => (button.disabled = true));
@@ -61,7 +51,7 @@ for (const form of document.querySelectorAll('.planner')) {
       if (!response.ok) throw result.error;
       if (data.action === 'invite') location.assign('/profile');
       else if (data.action === 'personal' || (data.action === 'edit' && location.pathname === '/calendar'))
-        location.assign('/calendar?day=' + form.elements.start.value.slice(0, 10));
+        location.assign('/calendar?day=' + DateTime.fromISO(data.start, {zone}).toISODate());
       else location.reload();
     } catch (error) {
       buttons.forEach((button) => (button.disabled = false));
@@ -88,10 +78,10 @@ if (pollForm) {
         let start = document.getElementById("start-" + i).value;
         let end = document.getElementById("end-" + i).value;
         if (start !== "") {
-          start = localTime(start);
+          start = localTime(document.getElementById("start-" + i));
         }
         if (end !== "") {
-          end = localTime(end);
+          end = localTime(document.getElementById("end-" + i));
         }
         input.start.push(start);
         input.end.push(end);
@@ -101,7 +91,7 @@ if (pollForm) {
       checkPoll(input);
     } catch (e) {
       event.preventDefault();
-      message.innerHTML = "Check your poll details and times.";
+      message.textContent = typeof e === "string" ? e : "Check your poll details and times.";
     }
   });
 }
@@ -112,9 +102,25 @@ for (let form of document.querySelectorAll(".comment-form")) {
       checkComment(form.querySelector("textarea").value);
     } catch (e) {
       event.preventDefault();
-      form.querySelector("p").innerHTML = "Enter a comment between 1 and 500 characters.";
+      form.querySelector("p").textContent = "Enter a comment between 1 and 500 characters.";
     }
   });
 }
 
 export { localTime, zone, format };
+
+// The creator picks one option and a threshold before a poll becomes an event.
+for (const form of document.querySelectorAll('form.poll-close')) {
+  form.addEventListener('submit', event => {
+    try {
+      const data = new FormData(form);
+      const choices = [...form.querySelectorAll('input[name="choice"]')];
+      if (!choices.some((option, i) => option.checked && String(i) === data.get('choice')))
+        throw 'Select a time from this poll.';
+      checkMinimum(data.get('minimum'), form.elements.minimum.options.length);
+    } catch (error) {
+      event.preventDefault();
+      form.querySelector('[role="alert"]').textContent = String(error);
+    }
+  });
+}

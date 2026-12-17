@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node app.js",
     "seed": "node ./seed.js",
-    "test": "node --test tests/planning.test.js"
+    "test": "node --test tests/*.test.js && node tests/polls.js && node tests/scheduler.js"
   },
   "repository": {
     "type": "git",

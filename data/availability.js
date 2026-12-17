@@ -24,9 +24,7 @@ export const findOpenings = (from, to, duration, busy) => {
       if (start + duration <= block.start) {
         openings.push({start: start, end: block.start});
       }
-      while (start < block.end && start < to) {
-        start = start + minute;
-      }
+      start += Math.ceil((block.end - start) / minute) * minute;
     }
   }
   if (start + duration <= to) {

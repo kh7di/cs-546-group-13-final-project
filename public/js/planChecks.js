@@ -1,3 +1,4 @@
+import {checkZone} from './zones.js';
 export function checkId(id) {
   if (typeof id !== 'string' || !/^[a-f0-9]{24}$/.test(id)) throw 'Invalid ID.';
   return id;
@@ -45,12 +46,7 @@ export function checkPlan(input) {
       throw 'Invalid repeat option.';
     if (typeof frequency !== 'string' || !/^([1-9]|[1-9]\d)$/.test(frequency))
       throw 'Repeat every 1 to 99 units.';
-    if (typeof zone !== 'string' || !zone || zone.length > 80) throw 'Invalid time zone.';
-    try {
-      new Intl.DateTimeFormat('en', { timeZone: zone });
-    } catch {
-      throw 'Invalid time zone.';
-    }
+    checkZone(zone);
     const last = until === '' ? null : date(until);
     if (last && last < event.start) throw 'Series ends before it starts.';
     event.recurring = { unit, frequency: Number(frequency), until: last, zone, exceptions: [] };

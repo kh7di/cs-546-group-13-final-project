@@ -50,3 +50,11 @@ a {
   align-items: flex-start;
   flex: 1 1 0;
 }
+.features img { max-width: 55%; height: auto; min-width: 0; }
+@media (max-width: 780px) {
+  header, footer, .features, #hero { padding: 1.25rem; }
+  .features { flex-direction: column; gap: 1rem; }
+  .features img { max-width: 100%; order: 2; }
+  .home-actionbtns { padding: 0; gap: .5rem; }
+  .home-actionbtns a { padding: .65rem; }
+}

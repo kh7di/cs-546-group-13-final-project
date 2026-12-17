@@ -1,3 +1,4 @@
+import {DateTime} from 'luxon';
 import { Router } from "express";
 import { requireAuthentication } from "../middleware.js";
 import { getFriendStatuses } from "../data/users.js";
@@ -5,7 +6,7 @@ import { getGroups } from "../data/groups.js";
 import { savePlan } from "../data/planning.js";
 import { getAudience, selectedIds, openingsFor } from "../data/scheduler.js";
 import { checkRange, checkDuration } from "../public/js/scheduleChecks.js";
-import { checkPlan, date } from "../public/js/planChecks.js";
+import { checkPlan } from "../public/js/planChecks.js";
 import { checkMinimum } from "../public/js/pollChecks.js";
 
 const router = Router();
@@ -99,11 +100,8 @@ router.post("/:target/save", requireAuthentication, loadAudience, async (req, re
       unit: ""
     };
     let groupPlan;
-    let destination = "/calendar";
-    if (typeof body.localStart === "string" && body.localStart.length === 16) {
-      date(body.localStart + ":00.000Z");
-      destination = "/calendar?day=" + body.localStart.slice(0, 10);
-    }
+    const day = DateTime.fromJSDate(range.from, {zone:req.session.user.timeZone}).toISODate();
+    let destination = '/calendar?day=' + day;
     if (audience.friendId) {
       input.action = "invite";
       input.id = audience.friendId;

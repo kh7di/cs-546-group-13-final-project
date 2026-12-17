@@ -3,14 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{title}}</title>
+    <title>{{#if title}}{{title}}{{else}}Overlap{{/if}}</title>
     <link rel="stylesheet" href="/css/index.css">
     {{#if style}}
       <link rel="stylesheet" href="/css/{{style}}">
     {{/if}}
-    <script type="module" defer src="/js/formValidation.js"></script>
+    <script type="module" src="/js/formValidation.js"></script>
     <link rel="stylesheet" href="/css/planning.css">
     {{#if user}}<script type="module" src="/js/planning.js"></script>{{/if}}
+    <script type="module" src="/js/zoneSettings.js"></script>
   </head>
   
   <body data-zone="{{user.timeZone}}">
