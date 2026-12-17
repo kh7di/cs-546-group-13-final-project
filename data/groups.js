@@ -61,6 +61,9 @@ export const savePolls = async (group) => {
     }
   );
 
+  if (updatedGroup) {
+    group.pollVersion = nextVersion;
+  }
   return updatedGroup;
 };
 

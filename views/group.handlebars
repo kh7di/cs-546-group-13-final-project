@@ -1,4 +1,4 @@
-<main>
+<main class="profile-content">
   <section class="card">
     <h1>{{group.name}}</h1>
     <p>{{group.description}}</p>
@@ -15,4 +15,38 @@
     <p><a href="/groups">My groups</a></p>
     <a href="/profile">Back to profile</a>
   </section>
+  <h2>Group events</h2>
+  {{#each events}}
+    <section class="card">
+      <h3>{{name}}</h3>
+      <p data-start="{{start}}" data-end="{{end}}">{{start}} to {{end}}</p>
+      {{#if location}}
+        <p>{{location}}</p>
+      {{/if}}
+      {{#if description}}
+        <p>{{description}}</p>
+      {{/if}}
+      <p><strong>{{status}}</strong> · {{numAccept}} accepted · {{minAccept}} required</p>
+      {{#if canAnswer}}
+        <form method="post" action="{{url}}">
+          <button type="submit" class="plan-button" name="action" value="accept">Accept</button>
+          <button type="submit" name="action" value="decline">Decline</button>
+        </form>
+      {{/if}}
+      <h4>Comments</h4>
+      {{#each comments}}
+        <p><strong>@{{username}}</strong> {{text}}</p>
+      {{else}}
+        <p>No comments yet.</p>
+      {{/each}}
+      <form class="comment-form" method="post" action="{{url}}">
+        <label>Comment on {{name}} <textarea name="comment"></textarea></label>
+        <input type="hidden" name="action" value="comment">
+        <button type="submit" class="plan-button">Post comment</button>
+        <p class="status-error"></p>
+      </form>
+    </section>
+  {{else}}
+    <p>No group events yet.</p>
+  {{/each}}
 </main>
