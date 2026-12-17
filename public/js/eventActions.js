@@ -1,3 +1,4 @@
+import {refreshChoice, zone} from './localInputs.js';
 // EDIT / REMOVE DIALOGS
 // opens the dialogs from views/partials/eventDialogs.handlebars. used by the calendar page (calendar.js imports it)
 // and the "this week" card on the profile. public/js/planning.js does the actual sending for both forms.
@@ -26,12 +27,18 @@ export const openEditDialog = (occurrence, timeZone) => {
   const form = dialog.querySelector('.planner');
   const series = occurrence.series;
   form.reset();
+  // Editing a series uses its original zone, even when the viewer has moved.
+  timeZone = series.zone || timeZone;
+  form.dataset.zone = timeZone;
+  form.querySelector('.zone').textContent = timeZone;
   form.dataset.id = occurrence.id;
   form.elements.name.value = occurrence.name;
   form.elements.location.value = occurrence.location;
   form.elements.description.value = occurrence.description;
   form.elements.start.value = toLocalInput(new Date(series.start), timeZone);
   form.elements.end.value = toLocalInput(new Date(series.end), timeZone);
+  refreshChoice(form.elements.start, series.start);
+  refreshChoice(form.elements.end, series.end);
   form.elements.unit.value = series.unit;
   // quick plans can't repeat, so the repeat choice is hidden for them
   form.elements.unit.parentElement.hidden = occurrence.type === 'quick_planning';
@@ -57,7 +64,7 @@ export const openRemoveDialog = (occurrence, timeZone) => {
   form.dataset.start = start.toISOString();
   form.elements.scope.value = 'one';
   form.elements.scope.parentElement.hidden = !occurrence.isRecurring;
-  form.querySelector('.summary').textContent = occurrence.name + ' · ' + start.toLocaleString([], { timeZone: timeZone });
+  form.querySelector('.summary').textContent = occurrence.name + ' · ' + start.toLocaleString([], { timeZone, timeZoneName: 'shortOffset' });
   form.querySelector('[role=alert]').textContent = '';
   form.querySelectorAll('button').forEach((button) => (button.disabled = false));
   dialog.showModal();
@@ -112,15 +119,7 @@ for (const button of document.querySelectorAll('.week-event [data-respond]')) {
 
 const weekButtons = document.querySelectorAll('.week-event [data-event]');
 if (weekButtons.length > 0) {
-  // same zone choice as planning.js: the profile's zone if it's real, otherwise the browser's
-  let timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  try {
-    if (document.body.dataset.zone) {
-      new Intl.DateTimeFormat('en-US', { timeZone: document.body.dataset.zone });
-      timeZone = document.body.dataset.zone;
-    }
-  } catch (e) {}
-
+  const timeZone = zone;
   for (const button of weekButtons) {
     button.addEventListener('click', () => {
       let occurrence = undefined;

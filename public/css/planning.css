@@ -164,3 +164,8 @@ dialog form[method] {
 .calendar-month .event-personal {
   flex-direction: column;
 }
+
+#account-zone { width:100%; min-width:0; padding:.55rem; border:1px solid #788398; border-radius:.4rem; background:white; color:#182642; }
+#zone-form { margin-top:1rem; text-align:left; }
+#zone-error { color:#952439; }
+.offset-choice { display:block; margin:.5rem 0; font-weight:600; }

@@ -1,4 +1,4 @@
-import { localTime, zone, format } from "./planning.js";
+import { localTime, zone, format, refreshChoice } from "./localInputs.js";
 import { toLocalInput } from "./eventActions.js";
 import { checkRange, checkDuration } from "./scheduleChecks.js";
 
@@ -8,13 +8,10 @@ const start = document.getElementById("start");
 const end = document.getElementById("end");
 const localStart = document.getElementById("local-start");
 const localEnd = document.getElementById("local-end");
-let selectedStart = localStart.value;
-let selectedEnd = localEnd.value;
-
 search.addEventListener("submit", (event) => {
   try {
-    const from = localTime(document.getElementById("local-from").value);
-    const to = localTime(document.getElementById("local-to").value);
+    const from = localTime(document.getElementById("local-from"));
+    const to = localTime(document.getElementById("local-to"));
     const range = checkRange(from, to);
     checkDuration(document.getElementById("minutes").value, range);
     document.getElementById("from").value = from;
@@ -29,17 +26,17 @@ for (let opening of document.querySelectorAll(".opening")) {
   const begin = opening.querySelector(".begin").value * 1;
   const finish = opening.querySelector(".finish").value * 1;
   const until = opening.querySelector(".until").value * 1;
-  const first = toLocalInput(begin, "UTC") + ":00.000Z";
-  const last = toLocalInput(finish, "UTC") + ":00.000Z";
-  const limit = toLocalInput(until, "UTC") + ":00.000Z";
+  const first = new Date(begin).toISOString();
+  const last = new Date(finish).toISOString();
+  const limit = new Date(until).toISOString();
   opening.querySelector(".available").innerHTML = "Free from " + format(first) + " to " + format(limit);
   const button = opening.querySelector("button");
   button.innerHTML = "Use " + format(first) + " to " + format(last);
   button.addEventListener("click", () => {
-    selectedStart = toLocalInput(begin, zone);
-    selectedEnd = toLocalInput(finish, zone);
-    localStart.value = selectedStart;
-    localEnd.value = selectedEnd;
+    localStart.value = toLocalInput(begin, zone);
+    localEnd.value = toLocalInput(finish, zone);
+    refreshChoice(localStart, first);
+    refreshChoice(localEnd, last);
     start.value = first;
     end.value = last;
     document.getElementById("event-name").focus();
@@ -48,22 +45,14 @@ for (let opening of document.querySelectorAll(".opening")) {
 
 save.addEventListener("submit", (event) => {
   try {
-    let from = start.value;
-    let to = end.value;
-    if (!from || localStart.value !== selectedStart) {
-      from = localTime(localStart.value);
-    }
-    if (!to || localEnd.value !== selectedEnd) {
-      to = localTime(localEnd.value);
-    }
+    const from = localTime(localStart);
+    const to = localTime(localEnd);
     checkRange(from, to);
     if (!document.getElementById("event-name").value.trim()) {
       throw "Enter an event name.";
     }
     start.value = from;
     end.value = to;
-    selectedStart = localStart.value;
-    selectedEnd = localEnd.value;
   } catch (e) {
     event.preventDefault();
     document.getElementById("save-error").innerHTML = "Enter a name and valid start and end times.";

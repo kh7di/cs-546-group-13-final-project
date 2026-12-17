@@ -1,9 +1,24 @@
+import {checkZone} from '../public/js/zones.js';
+import {updateTimeZone} from '../data/users.js';
 import { Router } from 'express';
 import { validateStatus } from '../helpers.js';
 import { updateStatus, resetStatusFromCalendar } from '../data/users.js';
 import { requireApiAuthentication } from '../middleware.js';
 
 const router = Router();
+
+router.patch('/me/time-zone', requireApiAuthentication, async (req, res) => {
+  try {
+    if (!req.is('application/json') || Object.keys(req.body || {}).length !== 1)
+      throw 'Send only the time zone.';
+    const user = req.session.user;
+    user.timeZone = await updateTimeZone(user._id, checkZone(req.body.timeZone));
+    res.json({timeZone:user.timeZone});
+  } catch (error) {
+    if (typeof error === 'string') return res.status(400).json({error});
+    res.status(500).json({error:'Could not update your time zone.'});
+  }
+});
 
 // PATCH /api/users/me/status
 // "me" is always whoever is logged in, so nobody can change someone else's status by swapping an id in the url

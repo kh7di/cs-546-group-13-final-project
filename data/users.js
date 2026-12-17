@@ -1,3 +1,4 @@
+import {checkZone} from '../public/js/zones.js';
 import { users } from "../config/mongoCollections.js";
 import bcrypt from "bcrypt";
 import * as helpers from "../helpers.js"
@@ -19,14 +20,14 @@ const validateId = (id, varName) => {
   return id;
 };
 
-export const createUser = async (firstName, lastName, username, email, password) => {
+export const createUser = async (firstName, lastName, username, email, password, timeZone = "UTC") => {
   // validate inputs
   firstName = helpers.validateFirstName(firstName);
   lastName = helpers.validateLastName(lastName);
   username = helpers.validateUsername(username).toLowerCase();    // usenrames stored lowercase
   email = helpers.validateEmail(email).toLowerCase();             // emails stores lowercase
   password = helpers.validatePassword(password);
-  // maybe add a timezone field?
+  timeZone = checkZone(timeZone);
 
   // check for duplicate username or email
   const usersCollection = await users();
@@ -44,7 +45,7 @@ export const createUser = async (firstName, lastName, username, email, password)
     username: username,
     email: email,
     hashedPassword: hashedPassword,
-    timeZone: "",
+    timeZone,
     status: "free",                 // everyone starts out free
     statusUpdatedAt: new Date(),    // lets the scheduler tell how old a busy/away status is
     friends: [],
@@ -59,7 +60,7 @@ export const createUser = async (firstName, lastName, username, email, password)
   return {userCreated: true};
 };
 
-export const authenticateUser = async (username, password) => {
+export const authenticateUser = async (username, password, detectedZone = "UTC") => {
   username = helpers.validateUsername(username).toLowerCase();    // query db with lowercase username
   password = helpers.verifyLoginPassword(password);
 
@@ -69,6 +70,12 @@ export const authenticateUser = async (username, password) => {
   const correctPassword = await bcrypt.compare(password, existingUser.hashedPassword);
   if(!correctPassword) throw "Either the username or password is invalid.";
 
+  // Older accounts had no zone. Initialize it once, after successful authentication.
+  try {
+    checkZone(existingUser.timeZone);
+  } catch {
+    existingUser.timeZone = await updateTimeZone(existingUser._id.toString(), detectedZone);
+  }
   return {
     _id: existingUser._id.toString(),   // needed to look anything up for this user later (status, friends, events)
     firstName: existingUser.firstName,
@@ -162,3 +169,11 @@ export const getStatuses = async (userIds) => {
 
   return people;
 };
+
+export async function updateTimeZone(userId, value) {
+  const _id = new ObjectId(validateId(userId, 'User'));
+  const timeZone = checkZone(value);
+  const result = await (await users()).updateOne({_id}, {$set:{timeZone}});
+  if (!result.matchedCount) throw 'Account not found.';
+  return timeZone;
+}

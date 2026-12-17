@@ -34,9 +34,11 @@
       <dl>
         <dt>Email</dt>
         <dd>{{email}}</dd>
-        <dt>Time zone</dt>
-        <dd>{{#if timeZone}}{{timeZone}}{{else}}Not set{{/if}}</dd>
       </dl>
+      <form id="zone-form">
+        {{> zonePicker selectedZone=timeZone}}
+        <button type="submit" class="plan-button">Save time zone</button>
+      </form>
     </section>
 
     <section class="card">

@@ -32,6 +32,7 @@ app.engine("handlebars", exphbs.engine({ defaultLayout: "main" }));
 app.set("view engine", "handlebars");
 
 configRoutes(app);
-app.listen(3000, () => {
-  console.log("Reporting live from http://localhost:3000")
+const port = Number(process.env.PORT || 3000);
+app.listen(port, () => {
+  console.log(`Reporting live from http://localhost:${port}`)
 });

@@ -3,7 +3,7 @@ if (!process.argv.includes('--disposable-seed'))
     'Run only against a freshly seeded disposable local server with --disposable-seed'
   );
 import assert from 'node:assert/strict';
-const url = 'http://127.0.0.1:3000';
+const url = 'http://127.0.0.1:' + Number(process.env.PORT || 3000);
 async function call(cookie, path, data, status = 200) {
   const r = await fetch(url + path, {
     redirect: 'manual',
@@ -29,7 +29,7 @@ const send = { action: 'send', username: 'JJANE' };
 await post(a, send);
 await post(a, send, 400);
 await post(a, { ...send, username: 'dheeresha' }, 400);
-const id = (await profile(b)).match(/data-id="(\w+)">\s*<strong>@dheeresha/)[1];
+const id = (await profile(b)).match(/data-id="(\w+)">\s*<div class="friend-request-row">\s*<strong>@dheeresha/)[1];
 await call(b, '/friends/' + id, undefined, 403);
 await post(b, { action: 'decline', id });
 await post(a, send);
@@ -132,3 +132,48 @@ if (checkGroups) {
   assert.match(await call(a, newPath), /@dheeresha/);
 }
 console.log('Status, weekly profile and groups passed');
+
+// Changing display preferences must never move an event or change another account.
+const signup = {
+  firstName:'Demo', lastName:'Tester', username:'zonecheck', email:'zonecheck@example.com',
+  password:'Abcd1234!', confirmPassword:'Abcd1234!', timeZone:'Asia/Kolkata'
+};
+await call('', '/signup', {...signup, timeZone:'Bad/Zone'}, 400);
+await call('', '/signup', signup, 302);
+const demo = await login(signup.username);
+assert.match(await profile(demo), /data-zone="Asia\/Kolkata"/);
+const changeZone = async (cookie, timeZone, expected) => {
+  const response = await fetch(url+'/api/users/me/time-zone', {
+    method:'PATCH', headers:{cookie,'Content-Type':'application/json'},
+    body:JSON.stringify({timeZone})
+  });
+  assert.equal(response.status, expected);
+};
+await changeZone('', 'UTC', 401);
+await changeZone(demo, {}, 400);
+await changeZone(demo, 'Invalid/City', 400);
+await post(demo, personal);
+await changeZone(demo, 'America/Los_Angeles', 200);
+const again = await login(signup.username);
+for (const path of ['/profile','/calendar','/scheduler/me']) {
+  assert.match(await call(again,path), /data-zone="America\/Los_Angeles"/);
+}
+const series = await list(again);
+assert.equal(series[0].series.zone, 'America/New_York');
+await post(again, {...personal, action:'edit', id:series[0].id, zone:'America/Los_Angeles', location:'Library'});
+assert.deepEqual((await list(again)).map(e=>e.start),series.map(e=>e.start));
+const from='2027-03-15T13:00:00.000Z', to='2027-03-15T16:00:00.000Z';
+const openings = await call(again,'/scheduler/me/search',{from,to,minutes:'60'});
+assert.ok(openings.includes('class="begin" value="'+Date.parse('2027-03-15T15:00Z')+'"'));
+assert.match(await profile(a),/data-zone="America\/New_York"/);
+if(checkGroups){
+  const path = groupPath+'/polls';
+  await call(a,path,{name:'Zone test',description:'',location:'',
+    start:[from,personal.start],end:[to,personal.end]},302);
+  for(const who of [a,c]){
+    const html = await call(who,path);
+    assert.ok(html.includes('data-start="'+from+'"'));
+    assert.ok(html.includes(who===a?'America/New_York':'America/Los_Angeles'));
+  }
+}
+console.log('Time zone persistence, edits, availability and shared UTC poll times passed');

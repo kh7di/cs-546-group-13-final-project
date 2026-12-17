@@ -12,7 +12,7 @@ Instead of switching between personal calendars, group chats, and separate sched
 
 ## Setup
 Run `npm install` to download all the application's dependencies.  
-Run `npm start seed` to seed the MongoDB database.  
+Start MongoDB locally. Use `npm run seed` only on a disposable database. It drops Group_13_DB before creating demo data. Existing accounts do not need a reseed.
 Run `npm start` to run the application, and visit `http://localhost:3000`!
 
 ## Sample Accounts
@@ -62,3 +62,25 @@ Overlap uses 3 MongoDB collections:
 |Users|Holds all users, friends lists, and group memberships|
 |Groups|Holds all groups and who belongs to them|
 |Events|Holds all personal, group, and quick-planning events|
+
+## Time zones
+
+Signup suggests the browser's time zone. Change it under Profile → Time zone.
+Accounts without a saved zone adopt the browser zone on their next login. UTC
+is the fallback. Times are saved as UTC instants and shown in your account zone
+on the calendar, profile, friend pages, polls and scheduler. Changing the zone
+does not move existing meetings. Repeating events are edited in their original
+zone. Older series without a zone retain their UTC schedule.
+
+A skipped local hour cannot be entered. For a repeated hour choose the first
+or second offset. Later repeats advance by a daylight saving gap or use the
+earlier instant of a doubled hour. Durations represent elapsed time.
+
+For a demo, compare the same winter group event as dheeresha (New York),
+kazii (Los Angeles) and aarnav (Kolkata). A 9 AM New York meeting in December
+appears at 6 AM in Los Angeles and 7:30 PM in Kolkata.
+
+Run `npm test` for time zone, calendar, poll and scheduler tests. With a fresh
+disposable seed and a running local server, use
+`node tests/integration.mjs --disposable-seed --groups` for the account and
+scheduling checks. This changes the test data.

@@ -37,8 +37,8 @@ export async function inbox(userId) {
     plans: plans.map((p) => ({
       id: String(p._id),
       name: p.name,
-      start: p.start,
-      end: p.end,
+      start: new Date(p.start).toISOString(),
+      end: new Date(p.end).toISOString(),
       incoming: !id.equals(p.creatorId),
       username: name(p.participants.find((x) => !id.equals(x)))
     }))
@@ -138,6 +138,7 @@ async function editEvent(calendar, me, id, event) {
   const before = original.recurring;
   const after = event.recurring;
   if (before && after && before.unit === after.unit) {
+    if (+original.start === +event.start) after.zone = before.zone || 'UTC';
     // Seeded weekly events repeat on several weekdays and the form has no weekday picker, so keep them.
     if (after.unit === 'week' && !before.zone && Array.isArray(before.days) && before.days.length) {
       after.days = before.days;
