@@ -151,7 +151,7 @@ async function editEvent(calendar, me, id, event) {
   if (!result.matchedCount) throw 'Event not found.';
 }
 
-export async function savePlan(userId, input) {
+export async function savePlan(userId, input, groupPoll) {
   const me = objectId(userId);
   const form = checkPlan(input);
   const { action, id, event, scope, start } = form;
@@ -159,17 +159,36 @@ export async function savePlan(userId, input) {
   const calendar = await events();
   if (action === 'edit') return editEvent(calendar, me, id, event);
   if (event) {
-    const invite = action === 'invite';
-    if (invite) await friend(userId, id);
-    const participants = invite ? [me, objectId(id)] : [me];
+    let participants = [me];
+    let groupId = null;
+    let type = "personal";
+    let status = "confirmed";
+    let minimum = 1;
+    if (action === "invite") {
+      await friend(userId, id);
+      participants.push(objectId(id));
+      type = "quick_planning";
+      status = "tentative";
+      minimum = 2;
+    } else if (groupPoll) {
+      type = "group";
+      groupId = groupPoll.groupId;
+      participants = groupId;
+      minimum = groupPoll.minimum;
+      if (minimum > 1) {
+        status = "tentative";
+      }
+      event.pollId = groupPoll.pollId;
+      event.comments = [];
+    }
     await calendar.insertOne({
       ...event,
       creatorId: me,
-      participants,
-      groupId: null,
-      type: invite ? 'quick_planning' : 'personal',
-      status: invite ? 'tentative' : 'confirmed',
-      minAccept: participants.length,
+      participants: participants,
+      groupId: groupId,
+      type: type,
+      status: status,
+      minAccept: minimum,
       numAccept: 1,
       accepted: [me],
       declined: []

@@ -1,10 +1,13 @@
-import { createPoll, changePoll } from "../data/polls.js";
+import { checkMinimum, checkComment } from "../public/js/pollChecks.js";
+import { createPoll, changePoll, pollTime, pollResponse } from "../data/polls.js";
 
 const owner = {_id: "alex", username: "alex"};
 const form = {
   name: "Study session",
-  start: ["2028-02-29T14:00", "2028-03-01T14:00", ""],
-  end: ["2028-02-29T15:00", "2028-03-01T15:00", ""]
+  location: "Library",
+  description: "Study for the exam",
+  start: ["2028-02-29T14:00:00.000Z", "2028-03-01T14:00:00.000Z", ""],
+  end: ["2028-02-29T15:00:00.000Z", "2028-03-01T15:00:00.000Z", ""]
 };
 
 const poll = createPoll(form, owner);
@@ -57,15 +60,61 @@ expectError(() => {
   changePoll(poll, "0", "close", "alex");
 }, "Voting has already ended.");
 
-form.start[0] = "2027-02-29T14:00";
+form.start[0] = "2027-02-29T14:00:00.000Z";
 expectError(() => {
   createPoll(form, owner);
-}, "That day does not exist in the selected month.");
+}, "Enter a valid date between 2000 and 2099.");
 
 form.start[0] = form.start[1];
 form.end[0] = form.end[1];
 expectError(() => {
   createPoll(form, owner);
 }, "Each time option must be different.");
+
+if (pollTime("2028-03-01T14:00") !== "2028-03-01T14:00:00.000Z") {
+  throw "Older polls should keep their UTC times.";
+}
+
+expectError(() => {
+  checkMinimum("4", 3);
+}, "Choose a minimum within the current group size.");
+
+expectError(() => {
+  checkComment("   ");
+}, "Enter a comment.");
+
+expectError(() => {
+  checkComment("x".repeat(501));
+}, "Comments can contain up to 500 characters.");
+
+if (checkComment("  Meet in the lobby  ") !== "Meet in the lobby") {
+  throw "Comments should be trimmed.";
+}
+
+const event = {
+  pollId: "study",
+  status: "tentative",
+  minAccept: checkMinimum("2", 3),
+  accepted: ["alex"],
+  declined: []
+};
+expectError(() => {
+  pollResponse(event, "alex", "accept", 3);
+}, "You already responded to this event.");
+
+const yes = pollResponse(event, "sam", "accept", 3);
+if (yes.status !== "confirmed" || yes.numAccept !== 2) {
+  throw "The second acceptance should confirm the event.";
+}
+
+const no = pollResponse(event, "sam", "decline", 3);
+if (no.status !== "tentative") {
+  throw "One more member could still accept.";
+}
+event.declined = no.declined;
+const last = pollResponse(event, "pat", "decline", 3);
+if (last.status !== "cancelled") {
+  throw "The minimum can no longer be reached.";
+}
 
 console.log("Poll tests passed.");

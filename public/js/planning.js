@@ -1,3 +1,4 @@
+import { checkPoll, checkComment } from "./pollChecks.js";
 import { DateTime } from './luxon.mjs';
 import { checkPlan } from './planChecks.js';
 
@@ -66,6 +67,52 @@ for (const form of document.querySelectorAll('.planner')) {
       buttons.forEach((button) => (button.disabled = false));
       message.textContent =
         typeof error === 'string' ? error : 'Could not save. Check your connection.';
+    }
+  });
+}
+
+const pollForm = document.getElementById("new-poll");
+if (pollForm) {
+  pollForm.addEventListener("submit", (event) => {
+    const message = document.getElementById("poll-error");
+    const input = {
+      name: document.getElementById("poll-name").value,
+      location: document.getElementById("poll-location").value,
+      description: document.getElementById("poll-description").value,
+      start: [],
+      end: []
+    };
+
+    try {
+      for (let i = 1; i <= 5; i++) {
+        let start = document.getElementById("start-" + i).value;
+        let end = document.getElementById("end-" + i).value;
+        if (start !== "") {
+          start = localTime(start);
+        }
+        if (end !== "") {
+          end = localTime(end);
+        }
+        input.start.push(start);
+        input.end.push(end);
+        document.getElementById("utc-start-" + i).value = start;
+        document.getElementById("utc-end-" + i).value = end;
+      }
+      checkPoll(input);
+    } catch (e) {
+      event.preventDefault();
+      message.innerHTML = "Check your poll details and times.";
+    }
+  });
+}
+
+for (let form of document.querySelectorAll(".comment-form")) {
+  form.addEventListener("submit", (event) => {
+    try {
+      checkComment(form.querySelector("textarea").value);
+    } catch (e) {
+      event.preventDefault();
+      form.querySelector("p").innerHTML = "Enter a comment between 1 and 500 characters.";
     }
   });
 }

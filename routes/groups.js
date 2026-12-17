@@ -3,6 +3,9 @@ import * as helpers from "../helpers.js";
 import { getGroups, createGroup } from "../data/groups.js";
 import { getStatuses } from "../data/users.js";
 import { requireAuthentication } from "../middleware.js";
+import { getGroup } from "./groupMember.js";
+import { hasAnswered } from "../data/polls.js";
+import { groupEvents, answerEvent, addComment } from "../data/groupEvents.js";
 import pollRoutes from "./polls.js";
 
 const groupRoutes = Router();
@@ -68,23 +71,64 @@ groupRoutes.route("/create")
     }
   });
 
-groupRoutes.get("/:groupId", requireAuthentication, async (req, res) => {
+groupRoutes.get("/:groupId", requireAuthentication, getGroup, async (req, res) => {
   try {
-    const myGroups = await getGroups(req.session.user._id);
-    for (let group of myGroups) {
-      if (group._id === req.params.groupId) {
-        const members = await getStatuses(group.memberIds);
-        return res.render("group", {
-          title: group.name,
-          style: "profile.css",
-          group: group,
-          members: members
-        });
+    const group = req.group;
+    const members = await getStatuses(group.memberIds);
+    const list = await groupEvents(group);
+    const events = JSON.parse(JSON.stringify(list));
+    const userId = req.session.user._id;
+    for (let event of events) {
+      event.url = "/groups/" + group._id + "/events/" + event._id.toString();
+      if (event.pollId && event.status === "tentative") {
+        event.canAnswer = !hasAnswered(event, userId);
       }
     }
-    return res.status(404).render("error", {message: "Group not found."});
+    return res.render("group", {
+      title: group.name,
+      style: "profile.css",
+      group: group,
+      members: members,
+      events: events
+    });
   } catch (e) {
     return res.status(500).render("error", {message: "Could not load this group."});
+  }
+});
+
+groupRoutes.post("/:groupId/events/:eventId", requireAuthentication, getGroup, async (req, res) => {
+  try {
+    const group = req.group;
+    const user = req.session.user;
+    const events = await groupEvents(group);
+    let selected;
+    for (let event of events) {
+      if (event._id.toString() === req.params.eventId) {
+        selected = event;
+      }
+    }
+    if (!selected) {
+      return res.status(404).render("error", {message: "Event not found."});
+    }
+    if (!req.body) {
+      throw "Submit a response or comment.";
+    }
+
+    let saved;
+    if (req.body.action === "comment") {
+      saved = await addComment(selected, user, req.body.comment);
+    } else {
+      saved = await answerEvent(selected, user._id, req.body.action, group.memberIds.length);
+    }
+    if (!saved) {
+      return res.status(409).render("error", {message: "The event changed. Refresh and try again."});
+    }
+    return res.redirect("/groups/" + group._id);
+  } catch (e) {
+    if (typeof e === "string") {
+      return res.status(400).render("error", {message: e});
+    }
+    return res.status(500).render("error", {message: "Could not save your response."});
   }
 });
 

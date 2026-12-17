@@ -2,7 +2,7 @@
   <section class="card">
     <a href="/groups/{{groupId}}">Back to {{groupName}}</a>
     <h1>Group polls</h1>
-    <p>All times are in UTC. Vote for any times that work for you. The creator chooses the final time.</p>
+    <p>Times are shown in <strong class="zone"></strong>. Vote for any times that work for you. The creator chooses the final time.</p>
     {{#if error}}
       <p class="status-error">{{error}}</p>
     {{/if}}
@@ -12,14 +12,20 @@
     <section class="card">
       <h2>{{name}}</h2>
       <p>Proposed by @{{creatorName}}</p>
+      {{#if location}}
+        <p>Location: {{location}}</p>
+      {{/if}}
+      {{#if description}}
+        <p>{{description}}</p>
+      {{/if}}
       {{#if closed}}
-        <p><strong>Final time</strong> {{finalTime}} UTC</p>
+        <p><strong>Final time</strong> <span data-start="{{start}}" data-end="{{end}}">{{finalTime}} UTC</span></p>
       {{/if}}
       <ul class="friend-list">
         {{#each options}}
           <li>
             <div>
-              <strong>{{time}}</strong>
+              <strong data-start="{{start}}" data-end="{{end}}">{{time}} UTC</strong>
               <p>Votes: {{count}}</p>
               {{#if voted}}
                 <p>You voted for this time.</p>
@@ -42,9 +48,16 @@
         <form method="post" action="{{url}}">
           <p><strong>Choose a final time to end voting</strong></p>
           {{#each options}}
-            <p><label><input type="radio" name="choice" value="{{choice}}"> {{time}}</label></p>
+            <p><label><input type="radio" name="choice" value="{{choice}}"> <span data-start="{{start}}" data-end="{{end}}">{{time}} UTC</span></label></p>
           {{/each}}
-          <button type="submit" name="action" value="close">Close poll</button>
+          <label>Minimum acceptances, including yours
+            <select name="minimum">
+              {{#each minimums}}
+                <option value="{{number}}">{{number}}</option>
+              {{/each}}
+            </select>
+          </label>
+          <button class="plan-button" type="submit" name="action" value="close">Close poll and create event</button>
         </form>
       {{/if}}
     </section>
@@ -54,17 +67,22 @@
 
   <section class="card">
     <h2>New poll</h2>
-    <form method="post" action="/groups/{{groupId}}/polls">
+    <form id="new-poll" method="post" action="/groups/{{groupId}}/polls">
       <label for="poll-name">Event name</label>
       <input type="text" id="poll-name" name="name" value="{{eventName}}">
-      <p>Enter two to five options in UTC. Leave unused rows blank.</p>
+      <p><label>Location (optional) <input type="text" id="poll-location" name="location" value="{{location}}"></label></p>
+      <p><label>Description (optional) <textarea id="poll-description" name="description">{{description}}</textarea></label></p>
+      <p>Enter two to five options in <strong class="zone"></strong>. Leave unused rows blank.</p>
       {{#each rows}}
         <p>
-          <label>Start {{number}} <input type="datetime-local" name="start" value="{{start}}"></label>
-          <label>End {{number}} <input type="datetime-local" name="end" value="{{end}}"></label>
+          <label>Start {{number}} <input type="datetime-local" id="start-{{number}}" name="localStart" value="{{start}}"></label>
+          <label>End {{number}} <input type="datetime-local" id="end-{{number}}" name="localEnd" value="{{end}}"></label>
+          <input type="hidden" id="utc-start-{{number}}" name="start">
+          <input type="hidden" id="utc-end-{{number}}" name="end">
         </p>
       {{/each}}
-      <button type="submit">Create poll</button>
+      <p id="poll-error" class="status-error"></p>
+      <button class="plan-button" type="submit">Create poll</button>
     </form>
   </section>
 </main>
