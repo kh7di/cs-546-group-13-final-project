@@ -65,7 +65,8 @@ dialog button {
   cursor: pointer;
   font: inherit;
 }
-.planner button:hover,
+
+.planner button:not(.accept-event, .decline-event):hover,
 .plan-button:hover {
   background: #152e70;
 }
